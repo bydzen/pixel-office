@@ -20,7 +20,7 @@ Only Claude Code sessions started in one of the three hubs (`~/workspace/hub`, `
 
 1. Hooks, server and a plain live chat page: done
 2. The pixel office, 12 characters and their states: done
-3. Hand-offs, interns and idle life
+3. Hand-offs, interns and idle life: done
 
 ## Deploy
 

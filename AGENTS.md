@@ -35,6 +35,7 @@ Claude Code hooks send each event to a small local server, which streams the off
 - Interrupting a turn sends no event. A busy agent with no events for 15 minutes becomes idle.
 
 - The room is a 480x270 canvas scaled by whole device pixels. The chat and desk labels are HTML placed over it with `--k`, so the `#chat` position in `style.css` must match `SCREEN` in `room.js`.
+- Hand-offs, breaks and walks are worked out in the page (`public/office.js`) from changes between snapshots. The server only knows agents, states and messages. An `Away` character on the move is decoration or a hand-off, not work.
 - A new file in `public/` must be added to `files` in `server.mjs`.
 - A new group needs an entry in `CAST`, `DESKS` and `LOOKS`.
 

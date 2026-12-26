@@ -36,7 +36,7 @@ export function canvas(w, h) {
 
 const cache = new Map();
 
-// pose: { dir: front|back|left|right, step: 0-2, arms: down|type0|type1|up|mug|book, asleep }
+// pose: { dir: front|back|left|right, step: 0-2, arms: down|type0|type1|up|mug|book|paper|laptop, asleep }
 export function sprite(look, shirt, pose) {
   const key = JSON.stringify([look, shirt, pose]);
   if (cache.has(key)) return cache.get(key);
@@ -64,6 +64,8 @@ export function sprite(look, shirt, pose) {
   if (arms === 'up') { r(12, 11, 3, 3, dark); r(14, 5, 2, 8, dark); r(14, 3, 2, 2, skin); }
   if (arms === 'mug') { r(12, 12, 2, 3, dark); r(10, 14, 3, 2, skin); r(8, 12, 3, 4, '#f4f4f8'); }
   if (arms === 'book') { arm(2, 12, 2); arm(12, 12, 2); r(4, 11, 8, 5, '#c0594b'); r(7, 11, 2, 5, '#f0e6d0'); }
+  if (arms === 'paper') { arm(2, 12, 2); arm(12, 12, 2); r(5, 11, 6, 7, '#f4f4f8'); r(6, 13, 4, 1, '#8a90a8'); r(6, 15, 4, 1, '#8a90a8'); }
+  if (arms === 'laptop') { arm(2, 12, 3); arm(12, 12, 3); r(4, 12, 8, 5, '#5a6288'); r(7, 14, 2, 1, '#c8d4ff'); r(3, 17, 10, 1, '#8a92b8'); }
   if (arms.startsWith('type')) {
     const up = arms === 'type0' ? 1 : 0;
     r(2, 12, 2, 3, dark); r(12, 12, 2, 3, dark);

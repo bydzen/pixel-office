@@ -92,12 +92,12 @@ export class Office {
       // Every task looks things up in the hub and the vault, so that alone is not a move.
       if (group === 'hub') return;
       if (group === 'personal/memory' && e.state !== 'editing') return;
-      const from = agent.name;
+      const before = { ...agent };
       agent.group = group;
       agent.project = project;
       if (agent.boss) return;
       agent.name = this.#name(agent);
-      this.#say({ ...agent, name: from, group: 'hub' }, `${agent.name}, this one is yours${project ? `: ${project}` : ''}`, e.ts);
+      this.#say(before, `${agent.name}, this one is yours${project ? `: ${project}` : ''}`, e.ts);
       return;
     }
     agent.project = project;

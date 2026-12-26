@@ -17,6 +17,13 @@ export const DESKS = {
   'personal/tools': spot(2, 1), 'personal/system': spot(3, 1), 'personal/creative': spot(4, 1),
   'personal/career': spot(2, 2), 'personal/memory': spot(3, 2),
 };
+// Visitors come in from below, up the aisle between the lobby and the personal wing.
+export const DOOR = { kind: 'door', x: 184, y: H + 30, ax: 184 };
+// Where visitors stand: right of the desk, then left, then further down.
+export const standing = (group, slot) => {
+  const { x, top, ax } = DESKS[group];
+  return { kind: 'guest', x: x + (slot % 2 ? -32 : 32), y: Math.min(top + 21 + Math.floor(slot / 2) * 7, H - 2), ax };
+};
 // Shared places. x, y is where the feet go, ax is the aisle that leads there.
 export const SPOTS = {
   shelf: [66, 88, 77].map((x) => ({ x, y: CORRIDOR, ax: x })),
@@ -47,6 +54,11 @@ export const background = () => {
   rug(4, 114, 96, 152, '#35557c', '#4a75a4');
   rug(204, 114, 272, 152, '#6f4a56', '#96636a');
   rug(108, 176, 86, 88, '#5a4a86', '#7c69b0');
+
+  // entrance
+  r(166, 254, 36, 16, '#2c2f4e'); r(168, 256, 32, 14, '#c79a5a'); r(170, 258, 28, 12, '#a87a44');
+  for (let x = 172; x < 196; x += 4) r(x, 262, 2, 5, '#c79a5a');
+  r(160, 250, 6, 20, '#5a4038'); r(202, 250, 6, 20, '#5a4038'); r(160, 250, 6, 2, '#8a6450'); r(202, 250, 6, 2, '#8a6450');
 
   // windows with a night skyline
   for (const [x, w] of [[8, 38], [384, 46]]) {
