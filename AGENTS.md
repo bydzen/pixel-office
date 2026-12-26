@@ -1,0 +1,45 @@
+# pixel-office
+
+Part of `personal / tools / pixel-office`. Read the workspace rules first: `~/workspace/hub/AGENTS.md`.
+
+## What this is
+
+Live office view of Claude Code agents: one character per workspace group, with a group chat of what each is doing. Runs locally
+
+Claude Code hooks send each event to a small local server, which streams the office to a browser page.
+
+## Stack
+
+- Plain JavaScript on Node 20+, no dependencies and no build step
+- Hosting: none, it listens on `127.0.0.1:4777` only
+- Data: in memory, nothing is saved
+
+## Commands
+
+| Task | Command |
+|---|---|
+| Run locally | `npm start` |
+| Test | `npm test` |
+
+## Rules
+
+- `src/event.mjs` decides what leaves a hook: session id, agent id and type, event name, state, group and project. Never add prompts, commands, file names, file contents or tool results.
+- The hook prints nothing and always exits 0, so it cannot affect a session.
+- Keep the server on `127.0.0.1`, with its Host, Origin and content type checks.
+
+## Facts and gotchas
+
+- The hooks are in `~/workspace/hub/.claude/settings.json`. After changing them there, run `~/workspace/hub/scripts/space-hubs.sh` to copy them to the space hubs. Global settings are not used.
+- Hooks run in the background, so events can arrive out of order. The office drops any event older than the agent's last one. `SessionEnd` is not in the background, because the session is closing.
+- The group comes from the paths a tool touches, then from the session's folder. Touching a hub, or reading the vault, does not move an agent, because every task does that.
+- Interrupting a turn sends no event. A busy agent with no events for 15 minutes becomes idle.
+
+## Where things are
+
+| What | Where |
+|---|---|
+| Characters, colors, port | `src/config.mjs` |
+| Hook | `hooks/send.mjs`, `src/event.mjs` |
+| Office state and chat lines | `src/office.mjs` |
+| Page | `public/index.html` |
+| Registry row | `~/workspace/hub/groups/personal/tools/README.md` |

@@ -1,0 +1,32 @@
+# pixel-office
+
+Live office view of Claude Code agents: one character per workspace group, with a group chat of what each is doing. Runs locally
+
+## Status
+
+`active` since 2026-12-26.
+
+## Run it
+
+```bash
+npm start    # then open http://localhost:4777
+```
+
+Needs Node 20 or newer and has no dependencies. Set `PIXEL_OFFICE_PORT` to use another port, for the server and for Claude Code.
+
+Only Claude Code sessions started in one of the three hubs (`~/workspace/hub`, `~/workspace/work/hub`, `~/workspace/personal/hub`) show up. Nothing is saved: restarting the server empties the office.
+
+## Roadmap
+
+1. Hooks, server and a plain live chat page: done
+2. The pixel office: 12 characters and their states
+3. Hand-offs, interns and idle life
+
+## Deploy
+
+Not deployed. It runs on this machine only.
+
+## Links
+
+- Rules for anyone changing this repo: [AGENTS.md](AGENTS.md)
+- Changes: [CHANGELOG.md](CHANGELOG.md)

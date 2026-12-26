@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel office</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: grid; grid-template: auto 1fr / 340px 1fr; background: #12162a; color: #dfe3f5; font: 15px/1.45 system-ui, sans-serif; }
+  header { grid-column: 1 / -1; display: flex; justify-content: space-between; padding: 12px 18px; border-bottom: 2px solid #262c4a; }
+  h1 { margin: 0; font: 700 16px ui-monospace, monospace; }
+  #link { color: #99a1c4; }
+  ul { list-style: none; margin: 0; padding: 12px; overflow-y: auto; }
+  #cast { border-right: 2px solid #262c4a; }
+  #cast li { padding: 8px 10px; border-left: 4px solid var(--c); margin-bottom: 8px; background: #1a2038; }
+  #cast li.off { opacity: .55; }
+  .name { color: var(--c); font: 700 14px ui-monospace, monospace; }
+  .job, time { color: #99a1c4; font-size: 13px; }
+  .status { font-size: 13px; }
+  .waiting { color: #ffd45e; font-weight: 700; }
+  .error { color: #ff8080; font-weight: 700; }
+  #chat li { padding: 5px 6px; }
+  #chat time { margin-left: 8px; }
+  @media (max-width: 700px) { body { height: auto; grid-template: none / 1fr; } #cast { border-right: 0; } }
+</style>
+<header><h1>Pixel office</h1><span id="link">Connecting</span></header>
+<ul id="cast" aria-label="Agents"></ul>
+<ul id="chat" aria-label="Group chat"></ul>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls ?? '', textContent: text ?? '' });
+
+  function render({ cast, agents, messages }) {
+    $('cast').replaceChildren(...Object.entries(cast).map(([group, c]) => {
+      const here = agents.filter((a) => a.group === group);
+      const li = el('li', here.length ? '' : 'off');
+      li.style.setProperty('--c', c.color);
+      li.append(el('div', 'name', c.role), el('div', 'job', c.job));
+      if (!here.length) li.append(el('div', 'status', 'Away'));
+      for (const a of here) li.append(el('div', `status ${a.state}`, `${a.name}: ${a.state}${a.project ? ` (${a.project})` : ''}`));
+      return li;
+    }));
+
+    const chat = $('chat');
+    const atEnd = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 40;
+    chat.replaceChildren(...messages.map((m) => {
+      const li = el('li');
+      li.style.setProperty('--c', cast[m.group].color);
+      const time = el('time', '', new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+      li.append(el('span', 'name', m.name), time, el('div', m.state === 'waiting' || m.state === 'error' ? m.state : '', m.text));
+      return li;
+    }));
+    if (!messages.length) chat.append(el('li', 'job', 'Nobody has said anything yet. Send a prompt from one of the hubs.'));
+    if (atEnd) chat.scrollTop = chat.scrollHeight;
+    const waiting = agents.filter((a) => a.state === 'waiting').length;
+    document.title = waiting ? `(${waiting}) Pixel office` : 'Pixel office';
+  }
+
+  const stream = new EventSource('/stream');
+  stream.onopen = () => { $('link').textContent = 'Live'; };
+  stream.onerror = () => { $('link').textContent = 'Office closed, retrying'; };
+  stream.onmessage = (e) => render(JSON.parse(e.data));
+</script>
+</html>
