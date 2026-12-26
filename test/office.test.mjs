@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WORKSPACE } from '../src/config.mjs';
 import { toEvent } from '../src/event.mjs';
+import { Notifier } from '../src/notify.mjs';
 import { Office } from '../src/office.mjs';
 
 const yes = () => true;
@@ -110,4 +111,16 @@ test('a cancelled question stops the waiting, an open one does not', async () =>
   for (const wrote of [0, 5016]) assert.equal(await o.checkWaiting(async () => wrote), false);
   assert.equal(await o.checkWaiting(async () => 19_000), true);
   assert.equal(o.agents.get('s1').state, 'idle');
+});
+
+test('one notification per question, only when it stays open, closed when answered', async () => {
+  const log = [];
+  const n = new Notifier({ show: async (title, body) => { log.push(`${title}: ${body}`); return '7'; }, close: async (id) => log.push(`close ${id}`) });
+  const agent = { id: 's1', name: 'Toolsmith', project: 'moncli', state: 'waiting' };
+  await n.check([agent], 0);
+  await n.check([{ ...agent, state: 'thinking' }], 2000);
+  assert.deepEqual(log, []);
+  for (const at of [4000, 9000, 11000]) await n.check([agent], at);
+  await n.check([], 13000);
+  assert.deepEqual(log, ['Toolsmith needs you: moncli', 'close 7']);
 });

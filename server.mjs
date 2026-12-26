@@ -2,9 +2,11 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { HOST, PORT } from './src/config.mjs';
 import { lastWrite } from './src/log.mjs';
+import { Notifier } from './src/notify.mjs';
 import { Office } from './src/office.mjs';
 
 const office = new Office();
+const notifier = process.env.PIXEL_OFFICE_NOTIFY === '0' ? null : new Notifier();
 const viewers = new Set();
 const files = {
   '/': ['index.html', 'text/html'],
@@ -66,7 +68,10 @@ const server = createServer(async (req, res) => {
 });
 
 setInterval(() => office.sweep() && broadcast(), 30_000).unref();
-setInterval(async () => { if (await office.checkWaiting(lastWrite)) broadcast(); }, 2000).unref();
+setInterval(async () => {
+  if (await office.checkWaiting(lastWrite)) broadcast();
+  await notifier?.check([...office.agents.values()]);
+}, 2000).unref();
 server.on('error', (err) => {
   console.error(err.code === 'EADDRINUSE' ? `Port ${PORT} is in use. Is the office already open?` : err.message);
   process.exit(1);

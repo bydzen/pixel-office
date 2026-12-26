@@ -47,6 +47,7 @@ Claude Code hooks send each event to a small local server, which streams the off
 | Characters, colors, port | `src/config.mjs` |
 | Hook | `hooks/send.mjs`, `src/event.mjs` |
 | Office state and chat lines | `src/office.mjs` |
+| Desktop notification | `src/notify.mjs` |
 | Page, movement and chat wall | `public/office.js`, `public/style.css` |
 | Room, furniture, light and positions | `public/room.js` |
 | Character sprites | `public/sprites.js` |

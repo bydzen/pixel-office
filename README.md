@@ -26,6 +26,10 @@ Needs Node 20 or newer and has no dependencies. Set `PIXEL_OFFICE_PORT` to use a
 
 Only Claude Code sessions started in one of the three hubs (`~/workspace/hub`, `~/workspace/work/hub`, `~/workspace/personal/hub`) show up. Nothing is saved: restarting the server empties the office.
 
+## Notifications
+
+When an agent has needed you for 5 seconds, the server shows a desktop notification with its name and project, also when the page is closed. It needs `notify-send`, and `gdbus` to take it away once answered. To turn it off, run `systemctl --user edit pixel-office` and add `Environment=PIXEL_OFFICE_NOTIFY=0` under `[Service]`, then restart the service.
+
 ## Roadmap
 
 1. Hooks, server and a plain live chat page: done
