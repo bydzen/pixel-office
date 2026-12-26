@@ -8,3 +8,6 @@ All notable changes to pixel-office. Format: Keep a Changelog, newest first.
 - Pixel office: 12 characters at their desks who walk to the bookshelf, server rack and sofa by what they are doing, with the group chat on the back wall. (2026-12-26)
 - Claude Code hook, local server and a plain live page with the agents and their group chat. (2026-12-26)
 - Project created. (2026-12-26)
+
+### Changed
+- Redrew the office: shaded characters with side views, blinking and a sitting pose, soft colored light, wood floor, woven rugs, windows with a skyline, a working clock, an arcade corner and a cat. It now fills the window. (2026-12-26)

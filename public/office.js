@@ -1,12 +1,15 @@
-import { LOOKS, sprite, visitorLook } from './sprites.js';
-import { CORRIDOR, DESKS, DOOR, H, SPOTS, W, background, drawCounter, drawDesk, drawLounge, drawNight, standing } from './room.js';
+import { LOOKS, canvas, sprite, visitorLook } from './sprites.js';
+import { CORRIDOR, DESKS, DOOR, H, SPOTS, W, background, drawChair, drawCounter, drawDesk, drawLive, drawLounge, drawNight, drawShadow, drawSteam, standing } from './room.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls ?? '', textContent: text ?? '' });
-const g = $('room').getContext('2d');
+const art = canvas(W, H); // everything is drawn here at its real size, then scaled up
+const g = art.getContext('2d');
+const view = $('room').getContext('2d');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 const SPEED = 70; // pixels per second
+const BEAT_MS = 180; // everything except walking moves on this beat
 const STAY_MS = 4000; // time at one place before moving to the next
 const HANDOFF_MS = 2500; // time spent handing over a task
 const BREAK_MS = 12000; // how long someone without work stays at the sofa
@@ -186,12 +189,13 @@ function walk(p, dt, now) {
 }
 
 function pose(p, beat) {
-  if (p.path.length) return { dir: p.dir, step: 1 + (beat % 2), ...(p.at.kind === 'errand' && p.dir !== 'back' && { arms: 'paper' }) };
+  if (p.path.length) return { dir: p.dir, step: 1 + (beat % 4), ...(p.at.kind === 'errand' && p.dir !== 'back' && { arms: 'paper' }) };
   const state = p.agent?.state;
   if (p.at.kind === 'errand') return { dir: 'right', arms: 'paper' };
-  if (p.at.kind === 'lounge') return { arms: 'mug' };
-  if (!p.agent) return { arms: 'type1', asleep: true };
-  if (state === 'waiting') return { arms: 'up' };
+  const blink = (beat + p.id.length * 7) % 23 === 0;
+  if (p.at.kind === 'lounge') return { arms: 'mug', blink, sit: Boolean(p.at.spot.sofa) };
+  if (!p.agent) return { asleep: true, breathe: Math.floor((beat + p.id.length * 3) / 6) % 2 === 1 };
+  if (state === 'waiting') return { arms: 'up', blink };
   if (p.guest) return { arms: state === 'reading' ? 'book' : ['editing', 'running', 'browsing', 'connecting'].includes(state) ? 'laptop' : 'down' };
   if (p.at.kind === 'shelf' || p.at.kind === 'rack') return { dir: 'back', arms: beat % 8 < 3 ? 'up' : 'down' };
   if (['editing', 'browsing', 'connecting', 'running'].includes(state)) return { arms: `type${beat % 2}` };
@@ -242,26 +246,43 @@ function bubble(p, beat, speaker) {
 
 let room;
 function draw(now) {
-  const beat = calm.matches ? 0 : Math.floor(now / 180);
+  const beat = calm.matches ? 0 : Math.floor(now / BEAT_MS);
   room ??= background();
   g.drawImage(room, 0, 0);
-  for (let i = 0; i < 8; i++) for (let j = 0; j < 3; j++) {
-    g.fillStyle = (beat + i * 5 + j * 3) % 7 < 4 ? '#7fe07a' : '#2f5a4a';
-    g.fillRect(443 + j * 3, 32 + i * 8, 2, 2);
-  }
+  drawLive(g, beat);
 
-  const things = [{ z: 205, draw: () => drawLounge(g) }, { z: 241, draw: () => drawCounter(g) }];
-  const lights = [[27, 40, 34], [407, 40, 38], [456, 62, 30]];
+  const things = [
+    { z: 207, draw: () => drawLounge(g) },
+    { z: 241, draw: () => { drawCounter(g); drawSteam(g, 148, 218, beat); } },
+  ];
+  // windows, chat screen, server rack, coffee corner, arcade, entrance
+  const lights = [
+    { x: 27, y: 38, radius: 40, color: '#8aa4ff', squash: 1 }, { x: 407, y: 38, radius: 42, color: '#8aa4ff', squash: 1 },
+    { x: 242, y: 96, radius: 150, color: '#6a86ff', squash: 0.3, glow: 0.14 }, { x: 456, y: 62, radius: 38, color: '#6affc0', squash: 1, glow: 0.07 },
+    { x: 148, y: 212, radius: 52, color: '#ffc890', glow: 0.1 }, { x: 452, y: 236, radius: 30, color: '#b08aff', squash: 1, glow: 0.16 },
+    { x: 412, y: 246, radius: 26, color: '#ffc890', glow: 0.06 }, { x: 184, y: 272, radius: 34, color: '#ffc890', glow: 0.14 },
+  ];
   for (const [group, desk] of Object.entries(DESKS)) {
     const p = people.get(group);
+    const color = cast[group]?.color ?? '#888888';
     const on = Boolean(p?.agent && p.agent.state !== 'idle');
-    things.push({ z: desk.top + 18, draw: () => drawDesk(g, group, cast[group]?.color ?? '#888888', on) });
-    if (on) lights.push([desk.x + 2, desk.top - 2, 36 + (p.agent.state === 'editing' ? beat % 2 : 0)]);
+    things.push({ z: desk.top, draw: () => drawChair(g, group, color) });
+    things.push({ z: desk.top + 18, draw: () => drawDesk(g, group, color, on, beat) });
+    if (!on) continue;
+    lights.push({ x: desk.x + 8, y: desk.top + 2, radius: 46, glow: 0.08 });
+    lights.push({ x: desk.x - 8, y: desk.top - 6, radius: 22, color, glow: p.agent.state === 'editing' && beat % 3 === 0 ? 0.16 : 0.11 });
   }
   for (const p of people.values()) {
-    const lift = !p.path.length && p.at.spot?.sofa ? 4 : 0;
-    things.push({ z: p.y + (p.guest ? 0.5 : 0), draw: () => g.drawImage(sprite(p.look, p.color, pose(p, beat)), Math.round(p.x) - 10, Math.round(p.y) - 28 - lift) });
-    if (p.path.length || p.at.kind !== 'desk') lights.push([p.x, p.y - 12, 20]);
+    const seated = !p.path.length && p.at.kind === 'desk';
+    const sofa = !p.path.length && p.at.spot?.sofa;
+    things.push({
+      z: p.y + (sofa ? 2 : 0) + (p.guest ? 0.5 : 0),
+      draw: () => {
+        if (!seated && !sofa) drawShadow(g, p.x, p.y);
+        g.drawImage(sprite(p.look, p.color, pose(p, beat)), Math.round(p.x) - 10, Math.round(p.y) - 28);
+      },
+    });
+    if (!seated) lights.push({ x: p.x, y: p.y - 10, radius: 24, glow: 0.08, squash: 1 });
   }
   things.sort((a, b) => a.z - b.z).forEach((t) => t.draw());
   drawNight(g, lights);
@@ -269,14 +290,20 @@ function draw(now) {
   const lounging = [...people.values()].filter((p) => p.at.kind === 'lounge' && !p.path.length);
   const speaker = lounging.length > 1 ? lounging[Math.floor(now / 2500) % lounging.length] : null;
   for (const p of people.values()) bubble(p, beat, speaker);
+
+  view.imageSmoothingEnabled = false;
+  view.drawImage(art, 0, 0, view.canvas.width, view.canvas.height);
 }
 
-// Whole device pixels only, so every art pixel has the same size.
+let drawn = -1; // the last beat on screen
+
+// Drawn at the next whole scale up and shrunk to fit, so it fills the window and stays crisp.
 function fit() {
-  const narrow = innerWidth < 800;
-  const dpr = devicePixelRatio || 1;
-  const room = Math.min(innerWidth / W, narrow ? Infinity : innerHeight / H);
-  const k = narrow ? room : Math.max(1, Math.floor(room * dpr) / dpr);
+  const k = innerWidth < 800 ? innerWidth / W : Math.min(innerWidth / W, innerHeight / H);
+  const whole = Math.min(8, Math.max(1, Math.ceil(k * (devicePixelRatio || 1))));
+  view.canvas.width = W * whole;
+  view.canvas.height = H * whole;
+  drawn = -1;
   document.documentElement.style.setProperty('--k', k);
 }
 addEventListener('resize', fit);
@@ -294,6 +321,10 @@ function loop(now) {
     walk(p, dt, now);
     if (p.leaving && !p.path.length) people.delete(p.id);
   }
+  // Between beats there is only something new to show when someone is walking.
+  const beat = Math.floor(now / BEAT_MS);
+  if (beat === drawn && ![...people.values()].some((p) => p.path.length)) return;
+  drawn = beat;
   draw(now);
 }
 requestAnimationFrame(loop);
