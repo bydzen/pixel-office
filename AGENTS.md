@@ -34,6 +34,10 @@ Claude Code hooks send each event to a small local server, which streams the off
 - The group comes from the paths a tool touches, then from the session's folder. Touching a hub, or reading the vault, does not move an agent, because every task does that.
 - Interrupting a turn sends no event. A busy agent with no events for 15 minutes becomes idle.
 
+- The room is a 480x270 canvas scaled by whole device pixels. The chat and desk labels are HTML placed over it with `--k`, so the `#chat` position in `style.css` must match `SCREEN` in `room.js`.
+- A new file in `public/` must be added to `files` in `server.mjs`.
+- A new group needs an entry in `CAST`, `DESKS` and `LOOKS`.
+
 ## Where things are
 
 | What | Where |
@@ -41,5 +45,7 @@ Claude Code hooks send each event to a small local server, which streams the off
 | Characters, colors, port | `src/config.mjs` |
 | Hook | `hooks/send.mjs`, `src/event.mjs` |
 | Office state and chat lines | `src/office.mjs` |
-| Page | `public/index.html` |
+| Page, movement and chat wall | `public/office.js`, `public/style.css` |
+| Room, furniture, light and positions | `public/room.js` |
+| Character sprites | `public/sprites.js` |
 | Registry row | `~/workspace/hub/groups/personal/tools/README.md` |

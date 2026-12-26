@@ -71,3 +71,13 @@ test('bad events are rejected and quiet sessions are swept', () => {
   o.sweep(3 * 60 * 60_000);
   assert.equal(o.agents.size, 0);
 });
+
+test('the last tool is remembered while thinking', () => {
+  const o = new Office();
+  const send = (ts, event, state) => o.apply({ ts, session: 's1', event, state, group: 'hub' });
+  send(1, 'PreToolUse', 'reading');
+  send(2, 'PostToolUse', 'thinking');
+  assert.equal(o.agents.get('s1').doing, 'reading');
+  send(3, 'UserPromptSubmit', 'thinking');
+  assert.equal(o.agents.get('s1').doing, null);
+});

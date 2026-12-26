@@ -5,7 +5,13 @@ import { Office } from './src/office.mjs';
 
 const office = new Office();
 const viewers = new Set();
-const page = new URL('./public/index.html', import.meta.url);
+const files = {
+  '/': ['index.html', 'text/html'],
+  '/style.css': ['style.css', 'text/css'],
+  '/office.js': ['office.js', 'text/javascript'],
+  '/room.js': ['room.js', 'text/javascript'],
+  '/sprites.js': ['sprites.js', 'text/javascript'],
+};
 const allowedHosts = [`${HOST}:${PORT}`, `localhost:${PORT}`];
 
 const frame = () => `data: ${JSON.stringify(office.snapshot())}\n\n`;
@@ -50,9 +56,10 @@ const server = createServer(async (req, res) => {
     req.on('close', () => viewers.delete(res));
     return;
   }
-  if (req.method === 'GET' && req.url === '/') {
-    const html = await readFile(page);
-    return res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }).end(html);
+  if (req.method === 'GET' && Object.hasOwn(files, req.url)) {
+    const [name, type] = files[req.url];
+    const body = await readFile(new URL(`./public/${name}`, import.meta.url));
+    return res.writeHead(200, { 'content-type': `${type}; charset=utf-8`, 'cache-control': 'no-store' }).end(body);
   }
   reply(404);
 });
