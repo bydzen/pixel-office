@@ -105,7 +105,7 @@ function update({ cast: newCast, agents, messages }) {
     people.get(group).agent = a ?? null;
     const here = agents.filter((x) => x.group === group);
     const urgent = here.find((x) => x.state === 'waiting') ?? here.find((x) => x.state === 'error');
-    const show = urgent ?? a ?? here[0];
+    const show = urgent ?? here.find((x) => !x.boss && x.state !== 'idle') ?? a ?? here[0];
     li.className = show ? show.state : 'away';
     status.textContent = show ? STATUS[show.state] + (show.project ? `: ${show.project}` : '') : 'Away';
   }

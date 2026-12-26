@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { HOST, PORT } from './src/config.mjs';
+import { lastWrite } from './src/log.mjs';
 import { Office } from './src/office.mjs';
 
 const office = new Office();
@@ -65,6 +66,7 @@ const server = createServer(async (req, res) => {
 });
 
 setInterval(() => office.sweep() && broadcast(), 30_000).unref();
+setInterval(async () => { if (await office.checkWaiting(lastWrite)) broadcast(); }, 2000).unref();
 server.on('error', (err) => {
   console.error(err.code === 'EADDRINUSE' ? `Port ${PORT} is in use. Is the office already open?` : err.message);
   process.exit(1);

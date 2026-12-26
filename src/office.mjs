@@ -1,7 +1,8 @@
 import { CAST, STATES } from './config.mjs';
 
 const MAX_MESSAGES = 200;
-const REPEAT_MS = 60_000; // do not repeat the same line within this time
+const REPEAT_MS = 60_000; // do not repeat a line within this time, even with others in between
+const ANSWER_MS = 1000; // the question itself is also written to the log, just after it opens
 const STALE_MS = 15 * 60_000; // busy with no events: the turn was probably interrupted
 const GONE_MS = 2 * 60 * 60_000; // no events at all: the session was probably killed
 
@@ -77,12 +78,31 @@ export class Office {
         this.#left.set(agent.id, agent.ts);
         this.#leave(agent);
         changed = true;
+      } else if (agent.boss && now - agent.ts > STALE_MS && agent.state !== 'waiting') {
+        this.#left.set(agent.id, agent.ts);
+        this.#leave(agent);
+        changed = true;
       } else if (now - agent.ts > STALE_MS && !['idle', 'waiting', 'error'].includes(agent.state)) {
         agent.state = 'idle';
         changed = true;
       }
     }
     for (const [id, ts] of this.#left) if (now - ts > GONE_MS * 2) this.#left.delete(id);
+    return changed;
+  }
+
+  // Cancelling a question sends no event, but the session's log is written to again.
+  async checkWaiting(lastWrite) {
+    let changed = false;
+    for (const agent of [...this.agents.values()]) {
+      if (agent.boss || agent.state !== 'waiting') continue;
+      const { ts } = agent;
+      const wrote = await lastWrite(agent.id);
+      if (wrote < ts + ANSWER_MS || agent.state !== 'waiting' || agent.ts !== ts) continue;
+      agent.state = 'idle';
+      agent.doing = null;
+      changed = true;
+    }
     return changed;
   }
 
@@ -129,6 +149,8 @@ export class Office {
   }
 
   #say(agent, text, ts) {
+    const last = this.messages.findLast((m) => m.agent === agent.id);
+    if (last?.text === text && agent.state !== 'waiting') return;
     const recent = this.messages.some((m) => m.agent === agent.id && m.text === text && ts - m.ts < REPEAT_MS);
     if (recent) return;
     this.messages.push({ id: this.#nextId++, ts, agent: agent.id, name: agent.name, group: agent.group, state: agent.state, text });

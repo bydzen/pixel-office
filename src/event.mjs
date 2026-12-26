@@ -31,7 +31,8 @@ function place(input, exists) {
     }
   }
   const found = paths.filter((p) => typeof p === 'string').map((p) => locate(p, exists)).filter(Boolean);
-  return found.find((p) => p.group !== 'hub') ?? found[0] ?? locate(input.cwd, exists);
+  // The hub and the vault are looked up in every task, so a project beats them.
+  return found.find((p) => !['hub', 'personal/memory'].includes(p.group)) ?? found.find((p) => p.group !== 'hub') ?? found[0] ?? locate(input.cwd, exists);
 }
 
 function stateOf(input) {

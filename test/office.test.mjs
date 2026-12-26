@@ -81,3 +81,33 @@ test('the last tool is remembered while thinking', () => {
   send(3, 'UserPromptSubmit', 'thinking');
   assert.equal(o.agents.get('s1').doing, null);
 });
+
+test('a project beats the vault and the hub in one command', () => {
+  const command = 'cat ~/workspace/hub/AGENTS.md ~/workspace/personal/memory/obsidian/Home.md ~/workspace/work/ops/wp-ops/README.md';
+  assert.equal(toEvent(hook('PreToolUse', { tool_name: 'Bash', tool_input: { command } }), 1, yes).group, 'work/ops');
+});
+
+test('the same line is not said twice in a row, except when waiting', () => {
+  const o = new Office();
+  const send = (min, state) => o.apply({ ts: min * 60_000 + 1, session: 's1', event: 'PreToolUse', state, group: 'work/ops' });
+  send(0, 'running'); send(5, 'running');
+  assert.equal(o.messages.length, 1);
+  send(6, 'waiting'); send(9, 'waiting');
+  assert.equal(o.messages.length, 3);
+});
+
+test('a quiet intern leaves, its boss stays', () => {
+  const o = new Office();
+  o.apply({ ts: 1, session: 's1', event: 'x', state: 'idle', group: 'work/ops' });
+  o.apply({ ts: 2, session: 's1', agent: 'a1', event: 'SubagentStart', state: 'thinking' });
+  o.sweep(16 * 60_000);
+  assert.deepEqual([...o.agents.keys()], ['s1']);
+});
+
+test('a cancelled question stops the waiting, an open one does not', async () => {
+  const o = new Office();
+  o.apply({ ts: 5000, session: 's1', event: 'PermissionRequest', state: 'waiting', group: 'hub' });
+  for (const wrote of [0, 5016]) assert.equal(await o.checkWaiting(async () => wrote), false);
+  assert.equal(await o.checkWaiting(async () => 19_000), true);
+  assert.equal(o.agents.get('s1').state, 'idle');
+});

@@ -32,6 +32,7 @@ Claude Code hooks send each event to a small local server, which streams the off
 - The hooks are in `~/workspace/hub/.claude/settings.json`. After changing them there, run `~/workspace/hub/scripts/space-hubs.sh` to copy them to the space hubs. Global settings are not used.
 - Hooks run in the background, so events can arrive out of order. The office drops any event older than the agent's last one. `SessionEnd` is not in the background, because the session is closing.
 - The group comes from the paths a tool touches, then from the session's folder. Touching a hub, or reading the vault, does not move an agent, because every task does that.
+- Cancelling a permission prompt sends no event either. `src/log.mjs` notices it from the modified time of the session's log in `~/.claude/projects`. It must never open that file.
 - Interrupting a turn sends no event. A busy agent with no events for 15 minutes becomes idle.
 
 - The room is drawn at 480x270, copied to the page canvas at the next whole scale up, then shrunk to fit. It redraws on a 180 ms beat, and more often only while someone walks. The chat and desk labels are HTML placed over it with `--k`, so the `#chat` position in `style.css` must match `SCREEN` in `room.js`.
