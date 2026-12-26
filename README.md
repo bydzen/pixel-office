@@ -12,6 +12,16 @@ Live office view of Claude Code agents: one character per workspace group, with 
 npm start    # then open http://localhost:4777
 ```
 
+On this machine it already starts at login, as the systemd user service `~/.config/systemd/user/pixel-office.service`:
+
+```bash
+systemctl --user status pixel-office
+systemctl --user restart pixel-office         # after changing server.mjs or src/
+systemctl --user disable --now pixel-office   # turn it off
+```
+
+The service points to one nvm Node version. Update `ExecStart` when that version is removed.
+
 Needs Node 20 or newer and has no dependencies. Set `PIXEL_OFFICE_PORT` to use another port, for the server and for Claude Code.
 
 Only Claude Code sessions started in one of the three hubs (`~/workspace/hub`, `~/workspace/work/hub`, `~/workspace/personal/hub`) show up. Nothing is saved: restarting the server empties the office.

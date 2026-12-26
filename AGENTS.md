@@ -18,7 +18,7 @@ Claude Code hooks send each event to a small local server, which streams the off
 
 | Task | Command |
 |---|---|
-| Run locally | `npm start` |
+| Run locally | Runs at login as a systemd user service. Restart it after changing `server.mjs` or `src/`: `systemctl --user restart pixel-office`. By hand: `npm start` |
 | Test | `npm test` |
 
 ## Rules
