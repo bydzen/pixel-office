@@ -1,0 +1,80 @@
+# How to use the pixel office
+
+The office shows what your Claude Code agents are doing. You look at the page and work in the terminal as usual: nothing on the page can be clicked to give an agent work.
+
+## Quick start
+
+1. Open http://localhost:4777 in a browser tab. The server already runs from login.
+2. Start Claude Code from a hub:
+
+   ```bash
+   cd ~/workspace/hub && claude
+   ```
+
+   `~/workspace/work/hub` and `~/workspace/personal/hub` work too. Sessions started in any other folder do not show up.
+3. The Office Manager walks in and sits down.
+4. Ask for what you want, for example "fix the contact form on the Yoga Bali site".
+5. When Claude starts on that project's files, the Office Manager takes the task to the right desk and that agent carries on.
+
+Close the session and the agent leaves.
+
+## Who does what
+
+Claude picks the desk from the folder it works in. You do not choose an agent.
+
+| Agent | Works in `~/workspace/` |
+|---|---|
+| Office Manager | the three hubs, and any session that has not reached a project yet |
+| Packaging Web Lead | `work/flexypack` |
+| Agency Developer | `work/breef-studio` |
+| Server Engineer | `work/ops` |
+| Site Builder | `personal/sultan-kautsar` |
+| Client Developer | `personal/freelance` |
+| App Developer | `personal/apps` |
+| Toolsmith | `personal/tools` |
+| SysAdmin | `personal/system` |
+| Designer | `personal/creative` |
+| Career Coach | `personal/career` |
+| Librarian | `personal/memory`, when notes are edited |
+
+An empty desk shows the agent's job description.
+
+## What the labels mean
+
+| Label | Meaning | What to do |
+|---|---|---|
+| Needs you (yellow) | Claude asks a question or wants permission | Answer in its terminal |
+| Hit a problem (red) | The turn stopped on an error | Look in its terminal |
+| Thinking | Started on your request, no tool used yet | Nothing |
+| Reading files, Editing files, Running a command, Searching the web, Using an app | Working. The project name follows when it is known | Nothing |
+| Briefing an intern | Starting a subagent | Nothing |
+| Working | Between two steps | Nothing |
+| Ready | Finished, waiting for your next request | Read the answer |
+| On a break | Finished more than 5 minutes ago | Nothing |
+
+When an agent has needed you for 5 seconds you also get a desktop notification, even with the page closed. The tab title shows how many agents need you, such as `(1) Pixel office`.
+
+## Who else walks around
+
+- **Someone carrying a paper:** a session moved to another group and hands over the task.
+- **Interns:** subagents. They stand next to the desk of the session that started them and leave when done.
+- **A second person at a desk:** another session in the same group, named for example "App Developer 2" in the chat. The busy one gets the chair.
+
+## The group chat
+
+The screen on the wall lists what each agent did, newest at the bottom, with its job description on the right. Scroll up for older lines. It keeps the last 200.
+
+It never shows your prompts, commands, file names or file contents. Only the kind of work, the group and the project name reach the office.
+
+## When something looks wrong
+
+| What you see | Why, and what to do |
+|---|---|
+| Your session is not there | It was started outside a hub, or it has done nothing since the office restarted. Start it from a hub, or send it a request |
+| "The office is closed" | The server is not running: `systemctl --user restart pixel-office` |
+| The office is empty after a restart | Nothing is saved. Agents come back at their next action |
+| "Needs you" stays after you approved | It clears when the approved command finishes |
+| An agent looks busy after you interrupted it | Claude Code does not report that. It clears at your next request, or after 15 minutes |
+| A new request starts at the old desk | A session stays at its last desk. Start a new session to begin at the Office Manager |
+
+To change the port, turn off notifications or stop the server, see the [README](../README.md).

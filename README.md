@@ -42,5 +42,6 @@ Not deployed. It runs on this machine only.
 
 ## Links
 
+- How to use it, what the labels mean: [docs/guide.md](docs/guide.md)
 - Rules for anyone changing this repo: [AGENTS.md](AGENTS.md)
 - Changes: [CHANGELOG.md](CHANGELOG.md)
