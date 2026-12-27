@@ -41,9 +41,9 @@ export const SPOTS = [
 // Next to a colleague's desk, for a chat.
 export const beside = (group) => ({ x: DESKS[group].x + 32, y: DESKS[group].top + 21, ax: DESKS[group].ax, dir: 'left', host: group });
 
-const rects = (g) => (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
+export const rects = (g) => (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
 // Lit block: bright top edge, shaded right and bottom.
-const block = (r) => (x, y, w, h, color) => {
+export const block = (r) => (x, y, w, h, color) => {
   r(x, y, w, h, color);
   r(x, y, w, 1, shade(color, 1.22));
   r(x + w - 1, y + 1, 1, h - 1, shade(color, 0.84));
@@ -212,7 +212,7 @@ export const background = (night) => {
   return c;
 };
 
-const ITEMS = {
+export const ITEMS = {
   hub: (r, b) => { b(0, 0, 7, 4, '#d0405a'); r(-1, -1, 9, 2, '#f06a7a'); r(2, 2, 3, 1, '#ffd0d0'); },
   'work/flexypack': (r, b) => { b(0, -2, 9, 7, '#d09a60'); r(4, -2, 2, 7, '#f0d098'); r(1, 2, 2, 1, '#7a5030'); },
   'work/breef-studio': (r, b) => { b(0, 0, 5, 5, '#43a6a0'); r(5, 1, 2, 1, '#43a6a0'); r(6, 2, 1, 1, '#43a6a0'); r(5, 3, 2, 1, '#43a6a0'); r(1, 0, 3, 1, '#7a4a30'); },

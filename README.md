@@ -30,6 +30,18 @@ Needs Node 20 or newer and has no dependencies. Set `PIXEL_OFFICE_PORT` to use a
 
 Only Claude Code sessions started in one of the three hubs (`~/workspace/hub`, `~/workspace/work/hub`, `~/workspace/personal/hub`) show up. Nothing is saved: after a restart everyone rests until their session does something.
 
+## In the terminal
+
+![The office in a terminal: people typing at their desks, one with a hand up, and the chat below](assets/terminal.png)
+
+```bash
+npm run tui    # q to quit
+```
+
+The whole team moves into your terminal. They type, sip coffee, scroll on their phones and put a hand up when they need you.
+
+It shows the same office in a terminal, for example a herdr pane. It needs the server running and a terminal with truecolor. The desks need at least 178x40. A smaller pane shows only the faces, or one line per agent. The newest chat message is at the top left. It is view only: open, go to and close agents from the page.
+
 ## Notifications
 
 When an agent has needed you for 5 seconds, the server shows a desktop notification with its name and project, also when the page is closed. It needs `notify-send`, and `gdbus` to take it away once answered. To turn it off, run `systemctl --user edit pixel-office` and add `Environment=PIXEL_OFFICE_NOTIFY=0` under `[Service]`, then restart the service.

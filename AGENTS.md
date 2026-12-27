@@ -19,6 +19,7 @@ Claude Code hooks send each event to a small local server, which streams the off
 | Task | Command |
 |---|---|
 | Run locally | Runs at login as a systemd user service. Restart it after changing `server.mjs` or `src/`: `systemctl --user restart pixel-office`. By hand: `npm start` |
+| Terminal version | `npm run tui`, needs the server running |
 | Test | `npm test` |
 
 ## Rules
@@ -39,6 +40,7 @@ Claude Code hooks send each event to a small local server, which streams the off
 - All work is drawn at the desk. The 12 characters are always in, so a person at a desk does not mean a session: the nameplate does. Without a session, or on a break, `rest()` gives them something from `SPOTS` (places, `room.js`) and `ACTIVITIES` (`office.js`). The Office Manager never leaves the desk. `shown()` in `public/office.js` picks what to display: the last tool stays up for 4 seconds, then `Working` until the next one, and `Ready` becomes `On a break` after 5 minutes, except for the Office Manager.
 - Hand-offs, breaks and walks are worked out in the page (`public/office.js`) from changes between snapshots. The server only knows agents, states and messages. The one who gets the task picks it up at the other desk. A character walking with a paper is a hand-off, not work.
 - The page controls herdr through `/act`. The hook sends `HERDR_PANE_ID`, which links a session to its pane. A session opened from a desk starts in the space's hub, or its hooks would not run, and `PIXEL_OFFICE_DESK` puts it at that desk.
+- The terminal version draws with `public/sprites.js` and parts of `public/room.js` on a small stand-in canvas. Its labels and timings are a copy of those in `public/office.js`: change both.
 - A new file in `public/` must be added to `files` in `server.mjs`.
 - A new group needs an entry in `CAST`, `DESKS` and `LOOKS`.
 
@@ -52,6 +54,7 @@ Claude Code hooks send each event to a small local server, which streams the off
 | Open, go to and close agents in herdr | `src/herdr.mjs`, `act()` in `server.mjs` |
 | Desktop notification | `src/notify.mjs` |
 | Page, movement and chat wall | `public/office.js`, `public/style.css` |
+| Terminal version | `tui.mjs` (connection, keys), `src/tui.mjs` (drawing) |
 | Room, furniture, light and positions | `public/room.js` |
 | Character sprites | `public/sprites.js` |
 | Screenshots in the README, with made-up projects | `assets/` |

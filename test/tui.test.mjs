@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Office } from '../src/office.mjs';
+import { BEAT_MS, render, shown } from '../src/tui.mjs';
+
+const plain = (lines) => lines.map((l) => l.replace(/\x1b\[[\d;]*m/g, ''));
+const ts = Date.now();
+function office() {
+  const o = new Office();
+  o.apply({ ts, session: 's1', event: 'PermissionRequest', state: 'waiting', group: 'personal/apps', project: 'demo' });
+  return o.snapshot();
+}
+
+test('every size fits the screen', () => {
+  for (const [w, h] of [[200, 60], [100, 60], [80, 24], [40, 20], [10, 5], [1, 1]]) {
+    const lines = plain(render(office(), w, h, { now: ts }));
+    assert.equal(lines.length, h);
+    for (const line of lines) assert.ok(line.length <= w, `${w}x${h}: ${line.length}`);
+  }
+});
+
+test('shows characters when there is room, and a list when not', () => {
+  assert.match(plain(render(office(), 160, 50)).join('\n'), /▀/);
+  const small = plain(render(office(), 80, 24)).join('\n');
+  assert.doesNotMatch(small, /▀/);
+  assert.match(small, /● App Developer +Needs you: demo/);
+  assert.match(small, /1 needs you/);
+  assert.match(small, /App Developer {2}I need you on demo/);
+});
+
+test('the grid has full rows and the chat does not repeat names', () => {
+  const o = office();
+  const [m] = o.messages;
+  const messages = [m, { ...m, id: 2, text: 'Next line' }];
+  const lines = plain(render({ ...o, messages }, 179, 44, { now: ts }));
+  assert.equal(lines.filter((l) => /On standby|Designer/.test(l)).length, 2);
+  assert.match(lines.find((l) => l.includes('Next line')), /^ +\d\d:\d\d +App Developer +Next line *$/);
+  assert.match(lines[lines.findIndex((l) => l.includes('Next line')) + 1], /^ +I need you on demo *$/);
+});
+
+test('people at their desk move, and only then the screen changes', () => {
+  const o = new Office();
+  o.apply({ ts, session: 's1', event: 'PreToolUse', state: 'editing', group: 'personal/apps', project: 'demo' });
+  const at = (beat, h) => render(o.snapshot(), 179, h, { now: Math.ceil(ts / BEAT_MS) * BEAT_MS + beat * BEAT_MS }).join('\n');
+  assert.notEqual(at(0, 44), at(1, 44));
+  assert.equal(at(0, 20), at(1, 20));
+});
+
+test('the newest message is at the top left, the oldest at the bottom right', () => {
+  const o = office();
+  const messages = Array.from({ length: 50 }, (_, i) => ({ ...o.messages[0], id: i, text: `Line ${i}.` }));
+  const chat = (w, h) => plain(render({ ...o, messages }, w, h, { now: ts })).map((l) => l.match(/Line \d+/g)).filter(Boolean);
+  const wide = chat(179, 44);
+  assert.deepEqual(wide[0], ['Line 49', `Line ${49 - wide.length}`]);
+  assert.deepEqual(wide.at(-1), [`Line ${50 - wide.length}`, `Line ${50 - wide.length * 2}`]);
+  assert.deepEqual(chat(80, 24)[0], ['Line 49']);
+});
+
+test('between two steps an agent is working', () => {
+  const a = { state: 'thinking', doing: 'reading', doingAt: ts, ts, group: 'hub' };
+  assert.equal(shown(a, ts + 1000), 'reading');
+  assert.equal(shown(a, ts + 5000), 'working');
+});

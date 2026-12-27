@@ -17,6 +17,8 @@ All notable changes to pixel-office. Format: Keep a Changelog, newest first.
 - The chat no longer repeats the same line from the same agent. (2026-12-27)
 
 ### Added
+- Animated screenshot of the terminal version in the README, with made-up projects. (2026-12-27)
+- Terminal version, `npm run tui`: the characters working at their desks, their states and the group chat in a herdr pane or any truecolor terminal. View only. (2026-12-27)
 - The whole team is always in the office. Without a session they rest at their desk, on the sofa, at the coffee counter, the windows, the bookshelf or the water cooler, chat with each other, water the plants or pet the cat. The nameplate says what they are doing. (2026-12-27)
 - Pointing at a person in the room shows who it is. (2026-12-27)
 - Screenshots in the README. (2026-12-27)
