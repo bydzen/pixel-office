@@ -2,6 +2,10 @@
 
 Live office view of Claude Code agents: one character per workspace group, with a group chat of what each is doing. Runs locally
 
+![The office by day, with agents at work and others resting](assets/day.png)
+
+![The office in the evening](assets/evening.png)
+
 ## Status
 
 `active` since 2026-12-26.
@@ -24,7 +28,7 @@ The service points to one nvm Node version. Update `ExecStart` when that version
 
 Needs Node 20 or newer and has no dependencies. Set `PIXEL_OFFICE_PORT` to use another port, for the server and for Claude Code.
 
-Only Claude Code sessions started in one of the three hubs (`~/workspace/hub`, `~/workspace/work/hub`, `~/workspace/personal/hub`) show up. Nothing is saved: restarting the server empties the office.
+Only Claude Code sessions started in one of the three hubs (`~/workspace/hub`, `~/workspace/work/hub`, `~/workspace/personal/hub`) show up. Nothing is saved: after a restart everyone rests until their session does something.
 
 ## Notifications
 
@@ -35,6 +39,7 @@ When an agent has needed you for 5 seconds, the server shows a desktop notificat
 1. Hooks, server and a plain live chat page: done
 2. The pixel office, 12 characters and their states: done
 3. Hand-offs, interns and idle life: done
+4. The whole team in the office, resting without a task: done
 
 ## Deploy
 

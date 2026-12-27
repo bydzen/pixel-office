@@ -12,11 +12,11 @@ The office shows what your Claude Code agents are doing. You can also open, go t
    ```
 
    `~/workspace/work/hub` and `~/workspace/personal/hub` work too. Sessions started in any other folder do not show up.
-3. The Office Manager walks in and sits down.
+3. The Office Manager, always at the desk, takes the session.
 4. Ask for what you want, for example "fix the contact form on the Yoga Bali site".
-5. When Claude starts on that project's files, the Office Manager takes the task to the right desk and that agent carries on.
+5. When Claude starts on that project's files, the right agent picks up the task from the Office Manager and carries on at their own desk.
 
-Close the session and the agent leaves.
+Close the session and the agent goes back to resting.
 
 ## Open, go to and close agents
 
@@ -24,8 +24,8 @@ This needs herdr to be running.
 
 | Click | What happens |
 |---|---|
-| An empty desk | Starts Claude Code for that group in a new herdr tab and goes there |
-| An agent or its nameplate | Goes to its herdr pane. An intern leads to the session that started it |
+| A desk or person without a session (light nameplate) | Starts Claude Code for that group in a new herdr tab and goes there |
+| An agent with a session, or its nameplate | Goes to its herdr pane. An intern leads to the session that started it |
 | × on a nameplate | Asks first, then ends the session and closes its herdr pane |
 
 With two sessions at one desk, the nameplate and its × are for the session it shows. Click the second person to go to theirs.
@@ -51,7 +51,7 @@ Claude picks the desk from the folder it works in. You do not choose an agent.
 | Career Coach | `personal/career` |
 | Librarian | `personal/memory`, when notes are edited |
 
-An empty desk shows the agent's job description.
+Point at a nameplate to see the agent's job description. Point at a person to see who it is.
 
 ## What the labels mean
 
@@ -65,12 +65,15 @@ An empty desk shows the agent's job description.
 | Working | Between two steps | Nothing |
 | Ready | Finished, waiting for your next request | Read the answer |
 | On a break | Finished more than 5 minutes ago | Nothing |
+| On standby | The Office Manager has no session | Nothing |
+| Having a coffee, Petting the cat, and so on (light nameplate) | No session, resting | Click to start one |
 
 When an agent has needed you for 5 seconds you also get a desktop notification, even with the page closed. The tab title shows how many agents need you, such as `(1) Pixel office`.
 
 ## Who else walks around
 
-- **Someone carrying a paper:** a session moved to another group and hands over the task.
+- **Someone carrying a paper:** a session moved to another group, and its new agent picked up the task from the old desk.
+- **People without a task:** they read, get coffee, chat, water the plants or pet the cat, and do something else every minute or so.
 - **Interns:** subagents. They stand next to the desk of the session that started them and leave when done.
 - **A second person at a desk:** another session in the same group, named for example "App Developer 2" in the chat. The busy one gets the chair.
 
@@ -87,7 +90,7 @@ It never shows your prompts, commands, file names or file contents. Only the kin
 | An agent has no × | It was not started in herdr. Close it in its own terminal |
 | Your session is not there | It was started outside a hub, or it has done nothing since the office restarted. Start it from a hub, or send it a request |
 | "The office is closed" | The server is not running: `systemctl --user restart pixel-office` |
-| The office is empty after a restart | Nothing is saved. Agents come back at their next action |
+| Everyone is resting after a restart | Nothing is saved. Sessions come back at their next action |
 | "Needs you" stays after you approved | It clears when the approved command finishes |
 | An agent looks busy after you interrupted it | Claude Code does not report that. It clears at your next request, or after 15 minutes |
 | A new request starts at the old desk | A session stays at its last desk. Start a new session to begin at the Office Manager |

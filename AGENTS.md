@@ -36,8 +36,8 @@ Claude Code hooks send each event to a small local server, which streams the off
 - Interrupting a turn sends no event. A busy agent with no events for 15 minutes becomes idle.
 
 - The room is drawn at 480x270, copied to the page canvas at the next whole scale up, then shrunk to fit. It redraws on a 180 ms beat, and more often only while someone walks. The chat and desk labels are HTML placed over it with `--k`, so the `#chat` position in `style.css` must match `SCREEN` in `room.js`.
-- All work is drawn at the desk. An empty desk means no session. `shown()` in `public/office.js` picks what to display: the last tool stays up for 4 seconds, then `Working` until the next one, and `Ready` becomes `On a break` after 5 minutes.
-- Hand-offs, breaks and walks are worked out in the page (`public/office.js`) from changes between snapshots. The server only knows agents, states and messages. A character walking with a paper is a hand-off, not work.
+- All work is drawn at the desk. The 12 characters are always in, so a person at a desk does not mean a session: the nameplate does. Without a session, or on a break, `rest()` gives them something from `SPOTS` (places, `room.js`) and `ACTIVITIES` (`office.js`). The Office Manager never leaves the desk. `shown()` in `public/office.js` picks what to display: the last tool stays up for 4 seconds, then `Working` until the next one, and `Ready` becomes `On a break` after 5 minutes, except for the Office Manager.
+- Hand-offs, breaks and walks are worked out in the page (`public/office.js`) from changes between snapshots. The server only knows agents, states and messages. The one who gets the task picks it up at the other desk. A character walking with a paper is a hand-off, not work.
 - The page controls herdr through `/act`. The hook sends `HERDR_PANE_ID`, which links a session to its pane. A session opened from a desk starts in the space's hub, or its hooks would not run, and `PIXEL_OFFICE_DESK` puts it at that desk.
 - A new file in `public/` must be added to `files` in `server.mjs`.
 - A new group needs an entry in `CAST`, `DESKS` and `LOOKS`.
@@ -54,4 +54,5 @@ Claude Code hooks send each event to a small local server, which streams the off
 | Page, movement and chat wall | `public/office.js`, `public/style.css` |
 | Room, furniture, light and positions | `public/room.js` |
 | Character sprites | `public/sprites.js` |
+| Screenshots in the README, with made-up projects | `assets/` |
 | Registry row | `~/workspace/hub/groups/personal/tools/README.md` |

@@ -16,6 +16,9 @@ All notable changes to pixel-office. Format: Keep a Changelog, newest first.
 - The chat no longer repeats the same line from the same agent. (2026-12-27)
 
 ### Added
+- The whole team is always in the office. Without a session they rest at their desk, on the sofa, at the coffee counter, the windows, the bookshelf or the water cooler, chat with each other, water the plants or pet the cat. The nameplate says what they are doing. (2026-12-27)
+- Pointing at a person in the room shows who it is. (2026-12-27)
+- Screenshots in the README. (2026-12-27)
 - Open, go to and close agents in herdr from the page: click an empty desk to start one, an agent to go to its pane, or × to close it after a question. New tabs are named in kebab case, such as `office-manager`. (2026-12-27)
 - User guide, `docs/guide.md`. (2026-12-27)
 - Desktop notification when an agent has needed you for 5 seconds. It goes away once answered. Turn it off with `PIXEL_OFFICE_NOTIFY=0`. (2026-12-27)
@@ -26,5 +29,6 @@ All notable changes to pixel-office. Format: Keep a Changelog, newest first.
 - Project created. (2026-12-26)
 
 ### Changed
+- The Office Manager stays at the desk. Whoever gets a task comes to pick it up, then hurries to their own desk. (2026-12-27)
 - New look: a bright modern office with white desks, carpet tiles, nameplates, an icon for the kind of work, and daylight or evening by the clock. Empty desks show the job description. (2026-12-27)
 - Redrew the office: shaded characters with side views, blinking and a sitting pose, soft colored light, wood floor, woven rugs, windows with a skyline, a working clock, an arcade corner and a cat. It now fills the window. (2026-12-26)

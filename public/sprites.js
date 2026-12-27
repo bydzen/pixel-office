@@ -104,6 +104,7 @@ function drawFront(r, b, look, shirt, pose) {
   if (arms === 'mug') { b(12, 12 + o, 2, 3, dark); r(10, 14 + o, 3, 2, skin); b(7, 12 + o, 3, 4, '#f4f4f8'); r(7, 12 + o, 3, 1, '#7a4a30'); }
   if (arms === 'book') { arm(2, 12, 2); arm(12, 12, 2); b(3, 12, 10, 5, '#c0594b'); r(4, 12, 8, 4, '#f4ead4'); r(8, 12, 1, 5, '#a89878'); r(5, 13, 2, 1, '#a89878'); r(9, 14, 2, 1, '#a89878'); }
   if (arms === 'paper') { arm(2, 12, 2); arm(12, 12, 2); b(5, 12, 6, 6, '#f8f8fc'); r(6, 13, 4, 1, '#8a90a8'); r(6, 15, 3, 1, '#8a90a8'); }
+  if (arms === 'phone') { arm(2, 12, 4); b(12, 12 + o, 2, 4, dark); r(9, 14 + o, 4, 2, skin); b(8, 11 + o, 3, 5, '#2a3042'); r(8, 12 + o, 2, 3, '#8ad8ff'); }
   if (arms === 'laptop') { arm(2, 12, 3); arm(12, 12, 3); b(4, 12, 8, 5, '#6a74a0'); r(7, 14, 2, 1, '#d8e4ff'); r(3, 17, 10, 1, '#9aa4cc'); }
   // the hands are drawn on top of the desk, see drawHands in room.js
   if (arms === 'desk') { b(2, 12, 2, 7, dark); b(12, 12, 2, 7, dark); }
@@ -123,7 +124,7 @@ function drawSide(r, b, look, shirt, pose) {
 
   b(5, 12 + o, 6, 8, shirt); r(5, 18 + o, 6, 1, shade(shirt, 0.6));
   if (extra === 'tie') r(10, 13 + o, 1, 4, '#c0394b');
-  if (arms === 'paper') { b(7, 13 + o, 5, 2, dark); r(11, 13 + o, 2, 2, skin); b(12, 10 + o, 4, 6, '#f8f8fc'); r(13, 12 + o, 2, 1, '#8a90a8'); } else {
+  if (arms === 'paper') { b(7, 13 + o, 5, 2, dark); r(11, 13 + o, 2, 2, skin); b(12, 10 + o, 4, 6, '#f8f8fc'); r(13, 12 + o, 2, 1, '#8a90a8'); } else if (arms === 'can') { b(7, 13 + o, 5, 2, dark); r(11, 13 + o, 2, 2, skin); b(12, 13 + o, 4, 4, '#4a90d9'); r(16, 13 + o, 1, 1, '#4a90d9'); r(17, 14 + o, 1, 2, '#a9d6f0'); } else {
     const x = step === 1 ? 5 : step === 3 ? 9 : 7;
     b(x, 13 + o, 2, 4, dark); r(x, 17 + o, 2, 2, skin);
   }
@@ -149,7 +150,8 @@ function drawSide(r, b, look, shirt, pose) {
 
 const cache = new Map();
 
-// pose: { dir: front|back|left|right, step: 0-4, arms: down|desk|chin|up|mug|book|paper|laptop,
+// pose: { dir: front|back|left|right, step: 0-4, arms: down|desk|chin|up|mug|book|paper|laptop|phone,
+//         or can from the side,
 //         blink, sit }
 export function sprite(look, shirt, pose) {
   const key = JSON.stringify([look, shirt, pose]);
