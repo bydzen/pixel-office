@@ -54,7 +54,7 @@ export class Office {
     if (!agent) {
       const boss = intern ? this.agents.get(e.session) : null;
       const start = boss ?? { group: group ?? 'hub', project };
-      agent = { id, boss: intern ? e.session : null, group: start.group, project: start.project, state: 'idle', doing: null };
+      agent = { id, boss: intern ? e.session : null, group: start.group, project: start.project, state: 'idle', doing: null, doingAt: 0 };
       agent.name = this.#name(agent, e.type);
       this.agents.set(id, agent);
       if (intern) this.#say(agent, `Here to help ${boss?.name ?? 'out'}`, e.ts);
@@ -64,7 +64,7 @@ export class Office {
     agent.state = e.state;
     // Tools are often over in an instant, so remember the last one until the next request.
     if (e.event === 'UserPromptSubmit' || e.state === 'idle') agent.doing = null;
-    else if (e.state !== 'thinking') agent.doing = e.state;
+    else if (e.state !== 'thinking') Object.assign(agent, { doing: e.state, doingAt: e.ts });
     agent.ts = e.ts;
     this.#announce(agent, e);
     return true;

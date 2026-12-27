@@ -4,6 +4,11 @@ All notable changes to pixel-office. Format: Keep a Changelog, newest first.
 
 ## [Unreleased]
 ### Fixed
+- Agents work at their desk, with their hands on the keyboard. They no longer stand at the server rack or bookshelf while running commands or reading. (2026-12-27)
+- A desk without a session is empty, instead of showing someone asleep. Characters come in when a session starts and leave when it ends. (2026-12-27)
+- Between two steps an agent shows "Working" instead of flickering back to "Thinking". Finished agents show "Ready" at their desk, and "On a break" on the sofa after 5 minutes. (2026-12-27)
+- With two sessions in one group, the busy one gets the desk. (2026-12-27)
+- The chat stays at the newest message when the window is resized. (2026-12-27)
 - "Needs you" ends when the question is cancelled, instead of staying for up to two hours. (2026-12-27)
 - The desk label shows the session that is working when a group has more than one. (2026-12-27)
 - Interns of an interrupted turn leave after 15 minutes. (2026-12-27)
@@ -19,4 +24,5 @@ All notable changes to pixel-office. Format: Keep a Changelog, newest first.
 - Project created. (2026-12-26)
 
 ### Changed
+- New look: a bright modern office with white desks, carpet tiles, nameplates, an icon for the kind of work, and daylight or evening by the clock. Empty desks show the job description. (2026-12-27)
 - Redrew the office: shaded characters with side views, blinking and a sitting pose, soft colored light, wood floor, woven rugs, windows with a skyline, a working clock, an arcade corner and a cat. It now fills the window. (2026-12-26)

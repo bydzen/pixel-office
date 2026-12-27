@@ -124,3 +124,12 @@ test('one notification per question, only when it stays open, closed when answer
   await n.check([], 13000);
   assert.deepEqual(log, ['Toolsmith needs you: moncli', 'close 7']);
 });
+
+test('the last tool and its time are kept between steps, until the turn ends', () => {
+  const o = new Office();
+  const send = (ts, event, state) => { o.apply({ ts, session: 's1', event, state, group: 'work/ops' }); return o.agents.get('s1'); };
+  send(1, 'PreToolUse', 'running');
+  const { doing, doingAt } = send(2, 'PostToolUse', 'thinking');
+  assert.deepEqual([doing, doingAt], ['running', 1]);
+  assert.equal(send(3, 'Stop', 'idle').doing, null);
+});

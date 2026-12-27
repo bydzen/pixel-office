@@ -43,7 +43,7 @@ const SHOE = '#23253c';
 
 // r is a flat rectangle, b is one with light from above and shade on the right and bottom.
 function drawFront(r, b, look, shirt, pose) {
-  const { dir, step = 0, arms = 'down', asleep, blink, sit, breathe } = pose;
+  const { dir, step = 0, arms = 'down', blink, sit } = pose;
   const { skin, hair, style, extra } = look;
   const back = dir === 'back';
   const dark = shade(shirt, 0.78);
@@ -65,7 +65,7 @@ function drawFront(r, b, look, shirt, pose) {
     if (extra === 'tie') { r(6, 12 + o, 4, 2, '#f4f4f8'); r(7, 13 + o, 2, 4, '#c0394b'); r(7, 13 + o, 1, 4, '#e05a6a'); }
   }
 
-  const y = o + (asleep ? 5 + (breathe ? 1 : 0) : 0);
+  const y = o;
   const arm = (x, top, h) => { b(x, top + o, 2, h, dark); r(x, top + h + o, 2, 2, skin); };
   const swing = step === 1 ? 1 : step === 3 ? -1 : 0;
   if (['down', 'up', 'mug'].includes(arms)) arm(2, 12, 4 + swing);
@@ -81,17 +81,17 @@ function drawFront(r, b, look, shirt, pose) {
     r(3, 5 + y, 1, 3, hair); r(12, 5 + y, 1, 3, shade(hair, 0.8)); r(4, 5 + y, 8, 1, shade(skin, 0.82));
     r(5, 5 + y, 2, 1, hair); r(10, 5 + y, 1, 1, hair);
     for (const x of [5, 9]) {
-      if (asleep || blink) r(x, 8 + y, 2, 1, shade(skin, 0.5));
+      if (blink) r(x, 8 + y, 2, 1, shade(skin, 0.5));
       else { r(x, 7 + y, 2, 2, EYE); r(x, 7 + y, 1, 1, '#ffffff'); }
     }
     r(4, 9 + y, 1, 1, '#e88a7c'); r(11, 9 + y, 1, 1, '#e88a7c');
     r(7, 10 + y, 2, 1, shade(skin, 0.6));
-    if (extra === 'glasses' && !asleep) { r(4, 6 + y, 8, 1, '#e8eefc'); r(4, 7 + y, 1, 2, '#e8eefc'); r(11, 7 + y, 1, 2, '#e8eefc'); r(7, 7 + y, 2, 1, '#e8eefc'); }
+    if (extra === 'glasses') { r(4, 6 + y, 8, 1, '#e8eefc'); r(4, 7 + y, 1, 2, '#e8eefc'); r(11, 7 + y, 1, 2, '#e8eefc'); r(7, 7 + y, 2, 1, '#e8eefc'); }
     if (extra === 'beard') { b(3, 9 + y, 10, 3, hair); r(7, 10 + y, 2, 1, shade(skin, 0.7)); }
   }
   r(3, 1 + y, 1, 1, null); r(12, 1 + y, 1, 1, null); r(3, 11 + y, 1, 1, null); r(12, 11 + y, 1, 1, null);
 
-  if (style === 'long') { b(2, 3 + y, 2, asleep ? 8 : 11, hair); b(12, 3 + y, 2, asleep ? 8 : 11, hair); }
+  if (style === 'long') { b(2, 3 + y, 2, 11, hair); b(12, 3 + y, 2, 11, hair); }
   if (style === 'spiky') for (const x of [4, 7, 10]) { r(x, y, 2, 1, hair); r(x, y - 1, 1, 1, hair); }
   if (style === 'bun') { b(6, -2 + y, 4, 3, hair); r(7, -2 + y, 1, 1, shade(hair, 1.6)); }
   if (extra === 'cap') { b(3, y, 10, 3, shirt); r(7, y - 1, 2, 1, dark); if (!back) { r(2, 3 + y, 12, 1, dark); r(7, 1 + y, 2, 1, '#ffffff'); } }
@@ -105,12 +105,9 @@ function drawFront(r, b, look, shirt, pose) {
   if (arms === 'book') { arm(2, 12, 2); arm(12, 12, 2); b(3, 12, 10, 5, '#c0594b'); r(4, 12, 8, 4, '#f4ead4'); r(8, 12, 1, 5, '#a89878'); r(5, 13, 2, 1, '#a89878'); r(9, 14, 2, 1, '#a89878'); }
   if (arms === 'paper') { arm(2, 12, 2); arm(12, 12, 2); b(5, 12, 6, 6, '#f8f8fc'); r(6, 13, 4, 1, '#8a90a8'); r(6, 15, 3, 1, '#8a90a8'); }
   if (arms === 'laptop') { arm(2, 12, 3); arm(12, 12, 3); b(4, 12, 8, 5, '#6a74a0'); r(7, 14, 2, 1, '#d8e4ff'); r(3, 17, 10, 1, '#9aa4cc'); }
-  if (asleep) { b(1, 16, 14, 3, dark); r(5, 17, 2, 1, skin); r(9, 17, 2, 1, skin); }
-  else if (arms.startsWith('type')) {
-    const up = arms === 'type0' ? 1 : 0;
-    b(2, 12, 2, 4, dark); b(12, 12, 2, 4, dark);
-    r(4, 16 - up, 3, 2, skin); r(9, 15 + up, 3, 2, skin);
-  }
+  // the hands are drawn on top of the desk, see drawHands in room.js
+  if (arms === 'desk') { b(2, 12, 2, 7, dark); b(12, 12, 2, 7, dark); }
+  if (arms === 'chin') { b(2, 12, 2, 7, dark); b(11, 13, 3, 4, dark); r(9, 11, 3, 3, skin); r(9, 13, 3, 1, shade(skin, 0.75)); }
 }
 
 // Drawn facing right. The left side is the same picture mirrored.
@@ -152,8 +149,8 @@ function drawSide(r, b, look, shirt, pose) {
 
 const cache = new Map();
 
-// pose: { dir: front|back|left|right, step: 0-4, arms: down|type0|type1|up|mug|book|paper|laptop,
-//         asleep, breathe, blink, sit }
+// pose: { dir: front|back|left|right, step: 0-4, arms: down|desk|chin|up|mug|book|paper|laptop,
+//         blink, sit }
 export function sprite(look, shirt, pose) {
   const key = JSON.stringify([look, shirt, pose]);
   if (cache.has(key)) return cache.get(key);
