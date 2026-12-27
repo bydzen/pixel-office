@@ -3,7 +3,7 @@ import { canvas, shade } from './sprites.js';
 
 export const W = 480;
 export const H = 270;
-export const CORRIDOR = 107;
+export const CORRIDOR = 116; // low enough to keep heads below the chat screen, which covers the room
 export const SCREEN = { x: 110, y: 6, w: 264, h: 80 };
 
 const COLS = [50, 148, 244, 336, 428];
@@ -32,7 +32,7 @@ export const SPOTS = [
   sofa(132), sofa(148), sofa(164),
   { x: 136, y: 252, ax: 184, area: 'counter', does: ['coffee'] }, { x: 160, y: 252, ax: 184, area: 'counter', does: ['coffee'] },
   { x: 18, y: 107, ax: 86, dir: 'back', area: 'window', does: ['window'] }, { x: 36, y: 107, ax: 86, dir: 'back', area: 'window', does: ['window'] },
-  { x: 400, y: 107, ax: 372, dir: 'back', does: ['window'] },
+  { x: 400, y: 107, ax: 372, via: CORRIDOR, dir: 'back', does: ['window'] },
   { x: 77, y: 107, ax: 86, dir: 'back', does: ['shelf'] },
   { x: 374, y: 262, ax: 372, does: ['water'] },
   { x: 416, y: 245, ax: 372, via: 216, sit: true, does: ['cat'] },

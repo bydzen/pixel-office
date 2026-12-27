@@ -4,6 +4,7 @@ All notable changes to pixel-office. Format: Keep a Changelog, newest first.
 
 ## [Unreleased]
 ### Fixed
+- People walking past the chat screen no longer have their heads cut off. (2026-12-27)
 - Agents work at their desk, with their hands on the keyboard. They no longer stand at the server rack or bookshelf while running commands or reading. (2026-12-27)
 - A desk without a session is empty, instead of showing someone asleep. Characters come in when a session starts and leave when it ends. (2026-12-27)
 - Between two steps an agent shows "Working" instead of flickering back to "Thinking". Finished agents show "Ready" at their desk, and "On a break" on the sofa after 5 minutes. (2026-12-27)
