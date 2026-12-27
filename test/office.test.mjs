@@ -155,6 +155,7 @@ const fakeHerdr = ({ agent = 'claude', fail = false } = {}) => {
   const run = async (...args) => {
     const cmd = args.slice(0, 2).join(' ');
     log.push(cmd);
+    if (cmd === 'tab create') assert.match(args[args.indexOf('--label') + 1], /^[a-z]+(-[a-z]+)*$/);
     if (cmd === 'tab create') return { root_pane: { pane_id: 'w1:p9' } };
     if (cmd === 'agent start' && fail) throw new Error('no');
     if (cmd === 'agent get') return { agent: { agent } };

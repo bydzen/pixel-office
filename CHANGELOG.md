@@ -16,7 +16,7 @@ All notable changes to pixel-office. Format: Keep a Changelog, newest first.
 - The chat no longer repeats the same line from the same agent. (2026-12-27)
 
 ### Added
-- Open, go to and close agents in herdr from the page: click an empty desk to start one, an agent to go to its pane, or × to close it after a question. (2026-12-27)
+- Open, go to and close agents in herdr from the page: click an empty desk to start one, an agent to go to its pane, or × to close it after a question. New tabs are named in kebab case, such as `office-manager`. (2026-12-27)
 - User guide, `docs/guide.md`. (2026-12-27)
 - Desktop notification when an agent has needed you for 5 seconds. It goes away once answered. Turn it off with `PIXEL_OFFICE_NOTIFY=0`. (2026-12-27)
 - Starts at login as a systemd user service, `pixel-office.service`. (2026-12-27)
