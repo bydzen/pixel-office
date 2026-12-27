@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Office } from '../src/office.mjs';
-import { BEAT_MS, render, shown } from '../src/tui.mjs';
+import { BEAT_MS, patch, render, shown } from '../src/tui.mjs';
 
 const plain = (lines) => lines.map((l) => l.replace(/\x1b\[[\d;]*m/g, ''));
 const ts = Date.now();
@@ -54,6 +54,40 @@ test('the newest message is at the top left, the oldest at the bottom right', ()
   assert.deepEqual(wide[0], ['Line 49', `Line ${49 - wide.length}`]);
   assert.deepEqual(wide.at(-1), [`Line ${50 - wide.length}`, `Line ${50 - wide.length * 2}`]);
   assert.deepEqual(chat(80, 24)[0], ['Line 49']);
+});
+
+// Plays what is sent on a small pretend screen.
+function play(screen, sent) {
+  let [x, y, style] = [0, 0, ''];
+  for (const part of sent.split(/(\x1b\[[\d;]*[mH])/)) {
+    const move = part.match(/^\x1b\[(\d+);(\d+)H$/);
+    if (move) [y, x] = [move[1] - 1, move[2] - 1];
+    else if (part === '\x1b[0m') style = '';
+    else if (part.startsWith('\x1b')) style = part.includes(';48;') ? part : style + part;
+    else for (const char of part) {
+      if (style || char !== ' ') screen.set(`${y},${x}`, style + char);
+      else screen.delete(`${y},${x}`);
+      x++;
+    }
+  }
+  return screen;
+}
+const sorted = (screen) => [...screen].sort(([a], [b]) => (a < b ? -1 : 1));
+
+test('sending only what changed gives the same screen as sending everything', () => {
+  const o = new Office();
+  const screen = new Map();
+  let before = [];
+  const states = ['thinking', 'editing', 'waiting', 'error', 'reading', 'idle'];
+  for (let beat = 0; beat < 60; beat++) {
+    const now = ts + beat * BEAT_MS;
+    if (beat % 10 === 0) o.apply({ ts: now, session: 's1', event: 'PreToolUse', state: states[beat / 10], group: 'personal/apps', project: beat % 20 ? 'demo' : 'a-longer-name' });
+    const lines = render(o.snapshot(), 179, 44, { now, closed: beat === 35 });
+    play(screen, patch(before, lines));
+    assert.deepEqual(sorted(screen), sorted(play(new Map(), patch([], lines))), `beat ${beat}`);
+    before = lines;
+  }
+  assert.equal(patch(before, before), '');
 });
 
 test('between two steps an agent is working', () => {

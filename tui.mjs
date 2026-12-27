@@ -1,6 +1,6 @@
 import { get } from 'node:http';
 import { HOST, PORT } from './src/config.mjs';
-import { BEAT_MS, render } from './src/tui.mjs';
+import { BEAT_MS, patch, render } from './src/tui.mjs';
 
 const { stdin, stdout } = process;
 if (!stdin.isTTY || !stdout.isTTY) {
@@ -10,13 +10,12 @@ if (!stdin.isTTY || !stdout.isTTY) {
 
 let snapshot = null;
 let closed = false;
-let before = []; // the lines on screen, so only changed ones are sent
+let before = []; // the lines on screen, so only what changed is sent
 
 function draw(all) {
   if (all) before = [];
   const lines = render(snapshot, stdout.columns, stdout.rows, { closed });
-  let out = '';
-  lines.forEach((line, i) => { if (line !== before[i]) out += `\x1b[${i + 1};1H\x1b[2K${line}`; });
+  const out = patch(before, lines);
   before = lines;
   if (out) stdout.write(`\x1b[?2026h${out}\x1b[?2026l`);
 }

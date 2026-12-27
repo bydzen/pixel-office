@@ -16,7 +16,7 @@ const RESTS = [
   { text: 'Scrolling on the phone', arms: 'phone' },
 ];
 const REST_MS = 60_000;
-export const BEAT_MS = 180;
+export const BEAT_MS = 250; // slower than the page: every beat is work for the terminal too
 
 // Pictures in pixels: someone at their desk, or head and shoulders in a smaller pane.
 const DESK_W = 27;
@@ -295,4 +295,53 @@ export function render(snapshot, w, h, { now = Date.now(), closed = false } = {}
   }
   while (lines.length < h) lines.push('');
   return lines.slice(0, h).map((line) => (line ? ' '.repeat(margin) + line : ''));
+}
+
+// A line as one [style, character] per column.
+function cells(line) {
+  const out = [];
+  let style = '';
+  for (const part of line.split(/(\x1b\[[\d;]*m)/)) {
+    if (part === RESET) style = '';
+    else if (part.startsWith('\x1b')) style = part.includes(';48;') ? part : style + part; // both colors replace what was there
+    else for (const char of part) out.push([style, char]);
+  }
+  return out;
+}
+
+const BLANK = ['', ' '];
+const NEAR = 6; // unchanged columns worth resending to save a cursor move
+
+// What to send to turn the lines on screen into the new ones: only the columns that changed.
+export function patch(before, lines) {
+  let out = '';
+  lines.forEach((line, row) => {
+    if (line === before[row]) return;
+    const old = cells(before[row] ?? '');
+    const now = cells(line);
+    const same = (x) => {
+      const [a, b] = [old[x] ?? BLANK, now[x] ?? BLANK];
+      return a[0] === b[0] && a[1] === b[1];
+    };
+    const w = Math.max(old.length, now.length);
+    let sent = -Infinity; // the last column sent
+    let style = '';
+    for (let x = 0; x < w; x++) {
+      if (same(x)) continue;
+      let from = x;
+      if (x - sent <= NEAR) from = sent + 1;
+      else {
+        out += `${RESET}\x1b[${row + 1};${x + 1}H`;
+        style = '';
+      }
+      for (let i = from; i <= x; i++) {
+        const [next, char] = now[i] ?? BLANK;
+        if (next !== style) out += RESET + next;
+        style = next;
+        out += char;
+      }
+      sent = x;
+    }
+  });
+  return out && out + RESET;
 }
