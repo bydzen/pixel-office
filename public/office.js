@@ -33,6 +33,45 @@ const labels = new Map(); // group -> label elements
 let staff = []; // the agents in the last snapshot
 const desks = new Map(); // session -> group, to notice hand-offs
 
+let noteTimer;
+function note(text, ms = 6000) {
+  clearTimeout(noteTimer);
+  $('note').textContent = text;
+  $('note').hidden = !text;
+  if (text && ms) noteTimer = setTimeout(note, ms, '');
+}
+
+async function act(body) {
+  try {
+    const res = await fetch('/act', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    note(res.ok ? '' : res.status === 409 ? await res.text() : 'Herdr could not do that. Is it running?');
+  } catch {
+    note('The office did not answer.');
+  }
+}
+
+// Goes to an agent in herdr. Interns live in the terminal of the session that started them.
+const visitAgent = (a) => act({ action: 'focus', id: a.boss ?? a.id });
+
+// Goes to the agent at a desk, or starts one when the desk is empty.
+function useDesk(group) {
+  const a = atDesk(group);
+  if (a) return visitAgent(a);
+  note(`Starting the ${cast[group].role}...`, 0);
+  act({ action: 'open', group });
+}
+
+function askClose(group) {
+  const a = staff.find((s) => s.id === (atDesk(group)?.boss ?? atDesk(group)?.id));
+  if (!a) return;
+  const box = $('close');
+  const busy = !['idle', 'error'].includes(a.state);
+  $('close-title').textContent = `Close ${a.name}${a.project ? ` (${a.project})` : ''}? ${busy ? 'It is still busy. ' : ''}This ends the session and closes its herdr pane.`;
+  box.returnValue = '';
+  box.onclose = () => { if (box.returnValue === 'close') act({ action: 'close', id: a.id }); };
+  box.showModal();
+}
+
 const seat = (group) => ({ kind: 'desk', x: DESKS[group].x, y: DESKS[group].top + 5, ax: DESKS[group].ax });
 
 // Adds the walk to a place, starting from wherever the current walk ends.
@@ -82,9 +121,16 @@ function setup(newCast) {
     const li = el('li');
     li.style.cssText = `--c:${c.color};--x:${DESKS[group].x};--y:${DESKS[group].top + 19}`;
     const status = el('span', 'status');
-    li.append(el('span', 'name', c.role), status);
+    const go = el('button', 'go');
+    go.append(el('span', 'name', c.role), status);
+    go.onclick = () => useDesk(group);
+    const close = el('button', 'close', '×');
+    close.ariaLabel = `Close ${c.role}`;
+    close.title = 'Close this agent';
+    close.onclick = () => askClose(group);
+    li.append(go, close);
     $('desks').append(li);
-    labels.set(group, { li, status });
+    labels.set(group, { li, status, go, close });
   }
 }
 
@@ -142,17 +188,23 @@ function update({ cast: newCast, agents, messages }) {
   document.title = waiting ? `(${waiting}) Pixel office` : 'Pixel office';
 }
 
+// The agent a nameplate shows, and the one its buttons act on.
+function atDesk(group) {
+  const here = staff.filter((a) => a.group === group);
+  return here.find((a) => a.state === 'waiting') ?? here.find((a) => a.state === 'error')
+    ?? here.find((a) => !a.boss && a.state !== 'idle') ?? here.find((a) => !a.boss) ?? here[0];
+}
+
 function label() {
-  for (const [group, { li, status }] of labels) {
-    const here = staff.filter((a) => a.group === group);
-    const show = here.find((a) => a.state === 'waiting') ?? here.find((a) => a.state === 'error')
-      ?? here.find((a) => !a.boss && a.state !== 'idle') ?? here.find((a) => !a.boss) ?? here[0];
+  for (const [group, { li, status, go, close }] of labels) {
+    const show = atDesk(group);
+    close.hidden = !show?.pane;
     const state = show ? shown(show) : 'away';
     // An empty desk says what its owner does.
     const text = show ? STATUS[state] + (show.project ? `: ${show.project}` : '') : cast[group].job;
     if (li.className === state && status.textContent === text) continue;
     li.className = state;
-    li.title = show ? cast[group].job : 'Away';
+    go.title = `${cast[group].job}. ${show ? 'Click to go to it in herdr' : 'Click to start it in herdr'}`;
     status.textContent = text;
   }
 }
@@ -333,6 +385,19 @@ function fit() {
   document.documentElement.style.setProperty('--k', k);
   if (atEnd) $('chat').scrollTop = $('chat').scrollHeight;
 }
+
+// Clicking a character or a desk in the room does the same as its nameplate.
+function hit(e) {
+  const x = e.offsetX * W / e.target.clientWidth;
+  const y = e.offsetY * H / e.target.clientHeight;
+  const p = [...people.values()].filter((o) => o.agent && !o.leaving && Math.abs(x - o.x) <= 9 && y <= o.y && y >= o.y - 28).sort((a, b) => b.y - a.y)[0];
+  if (p) return () => visitAgent(p.agent);
+  const group = Object.keys(DESKS).find((k) => Math.abs(x - DESKS[k].x) <= 24 && y >= DESKS[k].top - 8 && y <= DESKS[k].top + 19);
+  return group && labels.has(group) ? () => useDesk(group) : null;
+}
+$('room').onclick = (e) => hit(e)?.();
+$('room').onmousemove = (e) => { e.target.style.cursor = hit(e) ? 'pointer' : ''; };
+
 addEventListener('resize', fit);
 fit();
 

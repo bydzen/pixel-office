@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { HOST, PORT } from './src/config.mjs';
+import { CAST, HOST, PORT } from './src/config.mjs';
+import { closeAgent, focusAgent, openAgent } from './src/herdr.mjs';
 import { lastWrite } from './src/log.mjs';
 import { Notifier } from './src/notify.mjs';
 import { Office } from './src/office.mjs';
@@ -16,6 +17,8 @@ const files = {
   '/sprites.js': ['sprites.js', 'text/javascript'],
 };
 const allowedHosts = [`${HOST}:${PORT}`, `localhost:${PORT}`];
+
+const opening = new Set(); // groups with an agent on its way
 
 const frame = () => `data: ${JSON.stringify(office.snapshot())}\n\n`;
 let queued = false;
@@ -38,6 +41,25 @@ async function readJson(req) {
   return JSON.parse(raw);
 }
 
+// What the page can ask for. Resolves to a problem to show, or nothing when it worked.
+async function act({ action, group, id }) {
+  if (action === 'open') {
+    if (typeof group !== 'string' || !Object.hasOwn(CAST, group)) return 'Unknown desk.';
+    if (opening.has(group)) return 'Already starting that agent.';
+    opening.add(group);
+    try { await openAgent(group); } finally { opening.delete(group); }
+    return;
+  }
+  const agent = office.agents.get(id);
+  if (!agent || agent.boss) return 'That agent has left.';
+  if (!agent.pane) return 'That agent is not running in herdr.';
+  if (action === 'focus') return await focusAgent(agent.pane) ? undefined : 'That agent is no longer in its herdr pane.';
+  if (action !== 'close') return 'Unknown action.';
+  if (!await closeAgent(agent.pane)) return 'That agent is no longer in its herdr pane.';
+  office.apply({ ts: Date.now(), session: agent.id, event: 'SessionEnd', state: 'gone' });
+  broadcast();
+}
+
 const server = createServer(async (req, res) => {
   const reply = (code) => res.writeHead(code).end();
   // Keeps other websites open in the browser from reading or writing the office.
@@ -50,6 +72,19 @@ const server = createServer(async (req, res) => {
       return reply(204);
     } catch {
       return reply(400);
+    }
+  }
+  if (req.method === 'POST' && req.url === '/act') {
+    // Only the office page itself may start or close agents.
+    if (req.headers.origin !== `http://${req.headers.host}` || req.headers['content-type'] !== 'application/json') return reply(403);
+    let body;
+    try { body = await readJson(req); } catch { return reply(400); }
+    try {
+      const problem = await act(body ?? {});
+      return problem ? res.writeHead(409, { 'content-type': 'text/plain; charset=utf-8' }).end(problem) : reply(204);
+    } catch (err) {
+      console.error(`herdr: ${err.message}`);
+      return reply(502);
     }
   }
   if (req.method === 'GET' && req.url === '/stream') {

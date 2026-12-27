@@ -16,7 +16,15 @@ canvas { display: block; width: 100%; height: auto; }
 #chat .empty { color: #a6aed2; }
 
 /* Nameplates */
-#desks li { position: absolute; left: calc(var(--x) * var(--k) * 1px); top: calc(var(--y) * var(--k) * 1px); max-width: calc(94px * var(--k)); padding: calc(.5px * var(--k)) calc(2.5px * var(--k)); transform: translateX(-50%); text-align: center; line-height: 1.2; font-size: max(10px, calc(3.8px * var(--k))); background: #232a3b; border-radius: calc(1.5px * var(--k)); }
+#desks button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+#desks .go { flex: 1; min-width: 0; }
+#desks .close { flex: none; align-self: stretch; padding: 0 calc(1px * var(--k)) 0 calc(2.5px * var(--k)); color: #ff9c96; font-size: 1.4em; line-height: 1; }
+#desks .close:hover { color: #fff; }
+#desks .waiting .close, #desks .error .close { color: inherit; }
+#desks .waiting { color: #2a2410; }
+#desks [hidden] { display: none; }
+#desks button:focus-visible { outline: 2px solid #ffd45e; outline-offset: 1px; }
+#desks li { position: absolute; display: flex; left: calc(var(--x) * var(--k) * 1px); top: calc(var(--y) * var(--k) * 1px); max-width: calc(94px * var(--k)); padding: calc(.5px * var(--k)) calc(2.5px * var(--k)); transform: translateX(-50%); text-align: center; line-height: 1.2; font-size: max(10px, calc(3.8px * var(--k))); background: #232a3b; border-radius: calc(1.5px * var(--k)); }
 #desks span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #desks .name { font-family: inherit; font-weight: 600; }
 #desks .away { background: #e9edf3; }
@@ -27,7 +35,13 @@ canvas { display: block; width: 100%; height: auto; }
 #desks .error { background: #b3403a; }
 #desks .error span { color: #fff; font-weight: 700; }
 
-#link { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); margin: 0; padding: 6px 12px; background: #2a1f3a; border: 2px solid #ffd45e; }
+#link, #note { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); margin: 0; padding: 6px 12px; background: #2a1f3a; border: 2px solid #ffd45e; }
+#note { bottom: 52px; }
+dialog { max-width: 360px; padding: 16px 20px; background: #232a3b; color: inherit; border: 2px solid #59627a; border-radius: 6px; }
+dialog::backdrop { background: rgba(20, 24, 36, .6); }
+dialog p { margin: 0 0 14px; }
+dialog button { padding: 6px 12px; border: 0; border-radius: 4px; background: #3c4458; color: #fff; font: inherit; cursor: pointer; }
+dialog .danger { background: #b3403a; }
 
 @media (max-width: 799px) {
   body { place-items: start; }
@@ -38,4 +52,6 @@ canvas { display: block; width: 100%; height: auto; }
   #chat .text { flex: 1 0 100%; white-space: normal; }
   #desks { padding: 12px; }
   #desks li { position: static; max-width: none; margin-bottom: 4px; transform: none; display: flex; gap: 8px; text-align: left; font-size: 14px; padding: 6px 10px; }
+  #desks .go { display: flex; gap: 8px; text-align: left; }
+  #desks .close { padding: 0 8px; }
 }

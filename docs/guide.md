@@ -1,6 +1,6 @@
 # How to use the pixel office
 
-The office shows what your Claude Code agents are doing. You look at the page and work in the terminal as usual: nothing on the page can be clicked to give an agent work.
+The office shows what your Claude Code agents are doing. You can also open, go to and close agents in herdr from the page. You still give them work in the terminal.
 
 ## Quick start
 
@@ -17,6 +17,20 @@ The office shows what your Claude Code agents are doing. You look at the page an
 5. When Claude starts on that project's files, the Office Manager takes the task to the right desk and that agent carries on.
 
 Close the session and the agent leaves.
+
+## Open, go to and close agents
+
+This needs herdr to be running.
+
+| Click | What happens |
+|---|---|
+| An empty desk | Starts Claude Code for that group in a new herdr tab and goes there |
+| An agent or its nameplate | Goes to its herdr pane. An intern leads to the session that started it |
+| × on a nameplate | Asks first, then ends the session and closes its herdr pane |
+
+With two sessions at one desk, the nameplate and its × are for the session it shows. Click the second person to go to theirs.
+
+The page only switches herdr's pane. It does not bring the terminal window to the front.
 
 ## Who does what
 
@@ -70,6 +84,7 @@ It never shows your prompts, commands, file names or file contents. Only the kin
 
 | What you see | Why, and what to do |
 |---|---|
+| An agent has no × | It was not started in herdr. Close it in its own terminal |
 | Your session is not there | It was started outside a hub, or it has done nothing since the office restarted. Start it from a hub, or send it a request |
 | "The office is closed" | The server is not running: `systemctl --user restart pixel-office` |
 | The office is empty after a restart | Nothing is saved. Agents come back at their next action |

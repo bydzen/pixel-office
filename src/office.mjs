@@ -19,6 +19,7 @@ const LINES = {
 };
 
 const isId = (v) => typeof v === 'string' && /^[\w.:@-]{1,128}$/.test(v);
+const isPane = (v) => typeof v === 'string' && /^w\w{1,16}:p\w{1,16}$/.test(v);
 const isSlug = (v) => typeof v === 'string' && /^[a-z0-9-]{1,64}$/.test(v);
 
 export class Office {
@@ -66,6 +67,7 @@ export class Office {
     if (e.event === 'UserPromptSubmit' || e.state === 'idle') agent.doing = null;
     else if (e.state !== 'thinking') Object.assign(agent, { doing: e.state, doingAt: e.ts });
     agent.ts = e.ts;
+    agent.pane = isPane(e.pane) ? e.pane : null;
     this.#announce(agent, e);
     return true;
   }

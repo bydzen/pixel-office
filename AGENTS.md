@@ -23,9 +23,9 @@ Claude Code hooks send each event to a small local server, which streams the off
 
 ## Rules
 
-- `src/event.mjs` decides what leaves a hook: session id, agent id and type, event name, state, group and project. Never add prompts, commands, file names, file contents or tool results.
+- `src/event.mjs` decides what leaves a hook: session id, agent id and type, event name, state, group, project and herdr pane id. Never add prompts, commands, file names, file contents or tool results.
 - The hook prints nothing and always exits 0, so it cannot affect a session.
-- Keep the server on `127.0.0.1`, with its Host, Origin and content type checks.
+- Keep the server on `127.0.0.1`, with its Host, Origin and content type checks. `/act` starts and closes agents, so it accepts only the office page's own origin.
 
 ## Facts and gotchas
 
@@ -38,6 +38,7 @@ Claude Code hooks send each event to a small local server, which streams the off
 - The room is drawn at 480x270, copied to the page canvas at the next whole scale up, then shrunk to fit. It redraws on a 180 ms beat, and more often only while someone walks. The chat and desk labels are HTML placed over it with `--k`, so the `#chat` position in `style.css` must match `SCREEN` in `room.js`.
 - All work is drawn at the desk. An empty desk means no session. `shown()` in `public/office.js` picks what to display: the last tool stays up for 4 seconds, then `Working` until the next one, and `Ready` becomes `On a break` after 5 minutes.
 - Hand-offs, breaks and walks are worked out in the page (`public/office.js`) from changes between snapshots. The server only knows agents, states and messages. A character walking with a paper is a hand-off, not work.
+- The page controls herdr through `/act`. The hook sends `HERDR_PANE_ID`, which links a session to its pane. A session opened from a desk starts in the space's hub, or its hooks would not run, and `PIXEL_OFFICE_DESK` puts it at that desk.
 - A new file in `public/` must be added to `files` in `server.mjs`.
 - A new group needs an entry in `CAST`, `DESKS` and `LOOKS`.
 
@@ -48,6 +49,7 @@ Claude Code hooks send each event to a small local server, which streams the off
 | Characters, colors, port | `src/config.mjs` |
 | Hook | `hooks/send.mjs`, `src/event.mjs` |
 | Office state and chat lines | `src/office.mjs` |
+| Open, go to and close agents in herdr | `src/herdr.mjs`, `act()` in `server.mjs` |
 | Desktop notification | `src/notify.mjs` |
 | Page, movement and chat wall | `public/office.js`, `public/style.css` |
 | Room, furniture, light and positions | `public/room.js` |

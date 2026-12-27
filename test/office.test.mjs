@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WORKSPACE } from '../src/config.mjs';
 import { toEvent } from '../src/event.mjs';
+import { closeAgent, openAgent } from '../src/herdr.mjs';
 import { Notifier } from '../src/notify.mjs';
 import { Office } from '../src/office.mjs';
 
@@ -13,8 +14,8 @@ test('only safe fields leave the hook', () => {
     tool_name: 'Bash',
     tool_input: { command: 'cd ~/workspace/personal/tools/moncli && TOKEN=hunter2 make' },
     prompt: 'hunter2',
-  }), 1, yes);
-  assert.deepEqual(e, { ts: 1, session: 's1', agent: null, type: null, event: 'PreToolUse', state: 'running', group: 'personal/tools', project: 'moncli' });
+  }), 1, yes, { HERDR_PANE_ID: 'w1:p2', TOKEN: 'hunter2' });
+  assert.deepEqual(e, { ts: 1, session: 's1', agent: null, type: null, event: 'PreToolUse', state: 'running', group: 'personal/tools', project: 'moncli', pane: 'w1:p2' });
 });
 
 test('hubs, unknown folders and unreal projects are handled', () => {
@@ -132,4 +133,46 @@ test('the last tool and its time are kept between steps, until the turn ends', (
   const { doing, doingAt } = send(2, 'PostToolUse', 'thinking');
   assert.deepEqual([doing, doingAt], ['running', 1]);
   assert.equal(send(3, 'Stop', 'idle').doing, null);
+});
+
+test('a session opened from a desk starts there, and only then', () => {
+  const env = { PIXEL_OFFICE_DESK: 'personal/tools' };
+  assert.equal(toEvent(hook('SessionStart'), 1, yes, env).group, 'personal/tools');
+  assert.equal(toEvent(hook('UserPromptSubmit'), 1, yes, env).group, 'hub');
+  assert.equal(toEvent(hook('SessionStart'), 1, yes, { PIXEL_OFFICE_DESK: 'nope' }).group, 'hub');
+});
+
+test('only real pane ids are kept', () => {
+  const o = new Office();
+  const pane = (ts, value) => { o.apply({ ts, session: 's1', event: 'x', state: 'idle', group: 'hub', pane: value }); return o.agents.get('s1').pane; };
+  assert.equal(pane(1, 'wW:p6'), 'wW:p6');
+  assert.equal(pane(2, '--help'), null);
+});
+
+// Stands in for herdr: `agent` is what runs in the pane, `fail` makes the start fail.
+const fakeHerdr = ({ agent = 'claude', fail = false } = {}) => {
+  const log = [];
+  const run = async (...args) => {
+    const cmd = args.slice(0, 2).join(' ');
+    log.push(cmd);
+    if (cmd === 'tab create') return { root_pane: { pane_id: 'w1:p9' } };
+    if (cmd === 'agent start' && fail) throw new Error('no');
+    if (cmd === 'agent get') return { agent: { agent } };
+  };
+  return { log, run };
+};
+
+test('opening goes to the new agent, and a failed start leaves no tab behind', async () => {
+  const good = fakeHerdr();
+  await openAgent('personal/tools', good.run);
+  assert.deepEqual(good.log, ['tab create', 'agent start', 'agent focus']);
+  const bad = fakeHerdr({ agent: null, fail: true });
+  await assert.rejects(openAgent('hub', bad.run));
+  assert.equal(bad.log.at(-1), 'pane close');
+});
+
+test('a pane without Claude Code is never closed', async () => {
+  const h = fakeHerdr({ agent: 'codex' });
+  assert.equal(await closeAgent('w1:p9', h.run), false);
+  assert.deepEqual(h.log, ['agent get']);
 });

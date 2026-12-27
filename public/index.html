@@ -10,5 +10,13 @@
   <ul id="desks" aria-label="Agents"></ul>
 </main>
 <p id="link" role="status" hidden>The office is closed. Start it with npm start.</p>
+<p id="note" role="status" hidden></p>
+<dialog id="close" aria-labelledby="close-title">
+  <form method="dialog">
+    <p id="close-title"></p>
+    <button value="">Cancel</button>
+    <button value="close" class="danger">Close agent</button>
+  </form>
+</dialog>
 <script type="module" src="/office.js"></script>
 </html>

@@ -59,10 +59,12 @@ function stateOf(input) {
 
 // Hook input -> the only fields that ever leave the hook. Prompts, commands, file names,
 // file contents and tool results must never be added here.
-export function toEvent(input, ts = Date.now(), exists = existsSync) {
+export function toEvent(input, ts = Date.now(), exists = existsSync, env = process.env) {
   const state = stateOf(input);
   if (!state || !input.session_id) return null;
-  const at = place(input, exists);
+  // A session opened from an empty desk starts at that desk.
+  const desk = input.hook_event_name === 'SessionStart' && Object.hasOwn(CAST, env.PIXEL_OFFICE_DESK ?? '') ? env.PIXEL_OFFICE_DESK : null;
+  const at = desk ? { group: desk, project: null } : place(input, exists);
   return {
     ts,
     session: input.session_id,
@@ -72,5 +74,6 @@ export function toEvent(input, ts = Date.now(), exists = existsSync) {
     state,
     group: at?.group ?? null,
     project: at?.project ?? null,
+    pane: env.HERDR_PANE_ID ?? null,
   };
 }
