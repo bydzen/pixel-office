@@ -26,16 +26,6 @@ systemctl --user disable --now pixel-office   # turn it off
 
 The service points to one nvm Node version. Update `ExecStart` when that version is removed.
 
-To open it without the port, at http://pixel-office.localhost, install the port 80 forwarder once:
-
-```bash
-sudo cp system/pixel-office-web.* /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now pixel-office-web.socket
-```
-
-To undo it: `sudo systemctl disable --now pixel-office-web.socket pixel-office-web.service`, then delete the two files from `/etc/systemd/system/`.
-
 Needs Node 20 or newer and has no dependencies. Set `PIXEL_OFFICE_PORT` to use another port, for the server and for Claude Code.
 
 Only Claude Code sessions started in one of the three hubs (`~/workspace/hub`, `~/workspace/work/hub`, `~/workspace/personal/hub`) show up. Nothing is saved: after a restart everyone rests until their session does something.

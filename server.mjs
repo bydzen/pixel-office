@@ -16,7 +16,7 @@ const files = {
   '/room.js': ['room.js', 'text/javascript'],
   '/sprites.js': ['sprites.js', 'text/javascript'],
 };
-const allowedHosts = [`${HOST}:${PORT}`, `localhost:${PORT}`, `pixel-office.localhost:${PORT}`, 'pixel-office.localhost'];
+const allowedHosts = [`${HOST}:${PORT}`, `localhost:${PORT}`, `pixel-office.localhost:${PORT}`];
 
 const opening = new Set(); // groups with an agent on its way
 
