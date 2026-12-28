@@ -42,7 +42,7 @@ export function openSessions(root = ROOT, alive = isAlive) {
     const s = read.get(name);
     if (!s || !Number.isInteger(s.pid) || s.pid <= 0 || (s.kind ?? 'interactive') !== 'interactive' || !alive(s)) continue;
     const at = typeof s.cwd === 'string' ? locate(s.cwd) : null;
-    open.push({ ts: s.ts, session: s.sessionId, state: STATE[s.status] ?? 'idle', group: at?.group ?? null, project: at?.project ?? null, folder: typeof s.cwd === 'string' ? folderName(s.cwd) : null });
+    open.push({ ts: s.ts, pid: s.pid, session: s.sessionId, state: STATE[s.status] ?? 'idle', group: at?.group ?? null, project: at?.project ?? null, folder: typeof s.cwd === 'string' ? folderName(s.cwd) : null });
   }
   return open;
 }

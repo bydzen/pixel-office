@@ -24,6 +24,7 @@ const SEATS = [...Object.keys(TEAM), 'hub'];
 
 const isId = (v) => typeof v === 'string' && /^[\w.:@-]{1,128}$/.test(v);
 const isPane = (v) => typeof v === 'string' && /^w\w{1,16}:p\w{1,16}$/.test(v);
+const isTitle = (v) => typeof v === 'string' && /^[^\p{C}]{1,40}$/u.test(v);
 const isName = (v) => typeof v === 'string' && /^\w[\w.-]{0,63}$/.test(v);
 
 export class Office {
@@ -40,7 +41,7 @@ export class Office {
   }
 
   snapshot() {
-    return { people: this.people, cast: this.#cast(), agents: [...this.agents.values()], messages: this.messages };
+    return { people: this.people, cast: this.#cast(), agents: [...this.agents.values()].map((a) => ({ ...a, project: this.#about(a) })), messages: this.messages };
   }
 
   // Returns true when something changed.
@@ -68,7 +69,10 @@ export class Office {
       const boss = intern ? this.agents.get(e.session) : null;
       const start = boss ?? (this.empty ? { group: this.#seat(id), project: null } : { group: group ?? 'hub', project });
       agent = { id, boss: intern ? e.session : null, group: start.group, project: start.project, state: 'idle', doing: null, doingAt: 0 };
-      if (this.empty && !intern) agent.folder = isName(e.folder) ? e.folder : project ?? 'Claude';
+      if (this.empty && !intern) {
+        agent.folder = isName(e.folder) ? e.folder : project ?? 'Claude';
+        agent.title = isTitle(e.space) ? e.space : agent.folder;
+      }
       agent.name = this.#name(agent, e.type);
       this.agents.set(id, agent);
       if (intern) this.#say(agent, `Here to help ${boss?.name ?? 'out'}`, e.ts);
@@ -106,9 +110,15 @@ export class Office {
       }
       const known = this.agents.get(s.session);
       known.open = true;
-      // A hook event can come before the file, so the name can come later.
-      if (this.empty && isName(s.folder) && known.folder !== s.folder) {
-        known.folder = s.folder;
+      if (isPane(s.pane) && known.pane !== s.pane) {
+        known.pane = s.pane;
+        changed = true;
+      }
+      // A hook event can come before the file, and a space can get another name.
+      if (this.empty && isName(s.folder)) known.folder = s.folder;
+      const title = isTitle(s.space) ? s.space : known.folder;
+      if (this.empty && known.title !== title) {
+        known.title = title;
         known.name = this.#name(known);
         changed = true;
       }
@@ -209,15 +219,21 @@ export class Office {
 
   #name(agent, type) {
     if (agent.boss) return isId(type) ? `Intern (${type})` : 'Intern';
-    const role = this.empty ? agent.folder : this.#who(agent.group).role;
+    const role = this.empty ? agent.title : this.#who(agent.group).role;
     const taken = new Set([...this.agents.values()].filter((a) => a !== agent).map((a) => a.name));
     let name = role;
     for (let n = 2; taken.has(name); n++) name = `${role} ${n}`;
     return name;
   }
 
+  // What the line below the name adds: the project, or else the folder it was started in.
+  #about(agent) {
+    const about = agent.project ?? agent.folder ?? null;
+    return about === agent.title ? null : about;
+  }
+
   #announce(agent, e) {
-    const on = agent.project ? ` on ${agent.project}` : '';
+    const on = agent.project && agent.project !== agent.title ? ` on ${agent.project}` : '';
     if (e.event === 'SessionStart') return this.#say(agent, 'Good to go, what are we doing?', e.ts);
     if (e.event === 'UserPromptSubmit') return this.#say(agent, `Got a new request${on}`, e.ts);
     if (e.event === 'Stop') return this.#say(agent, `Finished my turn${on}`, e.ts);

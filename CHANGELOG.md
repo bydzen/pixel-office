@@ -4,6 +4,8 @@ All notable changes to pixel-office. Format: Keep a Changelog, newest first.
 
 ## [Unreleased]
 ### Changed
+- In an empty office a desk is named after the session's herdr space, and follows a new name of the space. Outside herdr it keeps the folder name. The line below adds the project, or else the folder the session was started in, when the name doesn't say it. (2026-12-28)
+- Sessions without hooks are linked to their herdr pane too, so the page can go to them and close them. (2026-12-28)
 - There is one person per desk again, but only those with an open session sit at one. The others are free: on the sofa, at the coffee machine, by the window, with the cat and so on, never working. The terminal version shows them faded after the desks. When a session is idle, its person has a coffee, reads, stretches or looks at their phone. (2026-12-28)
 - An empty office has one desk per open session instead of one per project, named after the folder it started in and numbered when there are more. There are 12 desks, and sessions no longer gather at an Office Manager. Offices with roles work as before. (2026-12-28)
 - A desk has someone only while a Claude Code session is open there, idle ones included, on the page and in the terminal. Breaks are taken at the desk instead of on the sofa. An empty desk keeps its nameplate on the page, to start a session. (2026-12-28)

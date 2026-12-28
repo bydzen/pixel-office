@@ -8,6 +8,7 @@ import { closeAgent, openAgent } from '../src/herdr.mjs';
 import { Notifier } from '../src/notify.mjs';
 import { Office } from '../src/office.mjs';
 import { folderName, openSessions } from '../src/sessions.mjs';
+import { Spaces } from '../src/spaces.mjs';
 
 const yes = () => true;
 const hook = (event, extra = {}) => ({ session_id: 's1', cwd: `${WORKSPACE}/hub`, hook_event_name: event, ...extra });
@@ -203,6 +204,46 @@ test('in an empty office every session has its own desk, named after its folder'
   assert.deepEqual(team(), ['team-hub 2', 'shop']);
 });
 
+test('a desk is named after the herdr space, and the line below adds what the name does not say', () => {
+  const o = new Office({ empty: true });
+  const open = (n, space) => ({ ts: 1, session: `s${n}`, state: 'idle', group: 'hub', project: null, folder: 'team-hub', space, pane: `w${n}a:p1` });
+  const shows = () => o.snapshot().agents.map((a) => [a.name, a.project]);
+  o.sync([open(1, 'team-hub'), open(2, 'Shop work'), open(3, 'Shop work'), open(4, null)], 2);
+  assert.deepEqual(shows(), [['team-hub', null], ['Shop work', 'team-hub'], ['Shop work 2', 'team-hub'], ['team-hub 2', null]]);
+  assert.equal(o.agents.get('s2').pane, 'w2a:p1');
+  o.apply({ ts: 3, session: 's2', event: 'PreToolUse', state: 'editing', group: 'hub', project: 'shop', pane: 'w2a:p1' });
+  assert.equal(o.messages.at(-1).name, 'Shop work');
+  assert.equal(o.sync([open(1, 'shop'), open(2, 'shop'), open(3, 'Shop work'), open(4, null)], 4), true);
+  assert.deepEqual(shows(), [['shop', 'team-hub'], ['shop 2', null], ['Shop work 2', 'team-hub'], ['team-hub 2', null]]);
+});
+
+test('sessions are matched to their pane once, and a new name of a space is picked up', async () => {
+  const log = [];
+  let label = 'shop';
+  const s = new Spaces(async (...args) => {
+    log.push(args.slice(0, 2).join(' '));
+    if (args[0] === 'workspace') return { workspaces: [{ workspace_id: 'w1', label }] };
+    if (args[1] === 'list') return { panes: [{ pane_id: 'w1:p1', workspace_id: 'w1' }, { pane_id: 'w1:p2', workspace_id: 'w1', agent: 'claude' }, { pane_id: 'w1:p3', workspace_id: 'w1', agent: 'codex' }] };
+    return { process_info: { foreground_processes: [{ pid: 7 }] } };
+  });
+  const open = [{ pid: 7 }, { pid: 8 }]; // 8 is not in herdr
+  await s.refresh(open, 0);
+  assert.deepEqual(s.addTo(open), [{ pid: 7, pane: 'w1:p2', space: 'shop' }, { pid: 8, pane: null, space: null }]);
+  assert.deepEqual(log.splice(0), ['workspace list', 'pane list', 'pane process-info']);
+  label = 'store\x1b';
+  await s.refresh(open, 5000);
+  assert.deepEqual(log, []);
+  await s.refresh(open, 11_000);
+  assert.deepEqual(log, ['workspace list', 'pane list']);
+  assert.equal(s.addTo(open)[0].space, 'store');
+});
+
+test('without herdr there are no spaces', async () => {
+  const s = new Spaces(async () => { throw new Error('ENOENT'); });
+  await s.refresh([{ pid: 7 }]);
+  assert.deepEqual(s.addTo([{ pid: 7 }]), [{ pid: 7, pane: null, space: null }]);
+});
+
 test('an event before the list of sessions gets its name later', () => {
   const o = new Office({ empty: true });
   o.apply({ ts: 1, session: 's1', event: 'SessionStart', state: 'idle', group: null });
@@ -269,7 +310,7 @@ test('only live interactive sessions count, and their title is left out', () => 
     write(3, { kind: 'bg' });
     writeFileSync(`${root}/1.abc.key`, 'hunter2');
     const open = () => openSessions(root, ({ pid }) => pid !== 2);
-    const s1 = { ts: 5, session: 's1', state: 'thinking', group: 'qa', project: null, folder: 'qa' };
+    const s1 = { ts: 5, pid: 1, session: 's1', state: 'thinking', group: 'qa', project: null, folder: 'qa' };
     assert.deepEqual(open(), [s1]);
     writeFileSync(`${root}/1.json`, '{"pid":'); // being written
     assert.deepEqual(open(), [s1]);

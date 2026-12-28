@@ -3,12 +3,14 @@ import { homedir } from 'node:os';
 import { CAST, PLACES } from './config.mjs';
 
 // Runs one herdr command and resolves to its result. No shell is involved.
-const herdr = (...args) => new Promise((done, fail) => {
-  execFile('herdr', args, { timeout: 45_000 }, (err, out, stderr) => {
+const within = (timeout) => (...args) => new Promise((done, fail) => {
+  execFile('herdr', args, { timeout }, (err, out, stderr) => {
     if (err) return fail(new Error(stderr.trim() || err.message));
     try { done(out.trim() ? JSON.parse(out).result : null); } catch (e) { fail(e); }
   });
 });
+const herdr = within(45_000); // starting Claude Code takes a while
+export const quick = within(2000);
 
 const hasClaude = (pane, run) => run('agent', 'get', pane).then((r) => r?.agent?.agent === 'claude', () => false);
 

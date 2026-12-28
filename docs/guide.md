@@ -75,7 +75,7 @@ It removes the service, the hooks, the links and the command. Your workspace and
 
 There is one person per desk. They sit at it only while a Claude Code session is open there. Close the session and they are free again.
 
-In an empty office there is no team. Every open session has its own desk, named after the project folder it was started in, or after the name of its link. A second session in the same folder gets a number, such as `shop 2`. The desk stays the same when Claude works in another project: the status shows that project. There are 12 desks. More sessions stand at the last desk until one is free. A role team can become an empty office: set `"empty": true` in the [config](#change-the-team) and restart the office.
+In an empty office there is no team. Every open session has its own desk. In [herdr](https://herdr.dev) it is named after the session's space, and a new name for the space shows up within about 10 seconds. Elsewhere it is named after the project folder the session was started in, or after the name of its link. A second session with the same name gets a number, such as `shop 2`. The line below shows the project Claude works on, or else the folder it was started in, when the name doesn't already say it. There are 12 desks. More sessions stand at the last desk until one is free. A role team can become an empty office: set `"empty": true` in the [config](#change-the-team) and restart the office.
 
 ## Link a project you already have
 
@@ -209,11 +209,13 @@ The office runs on your own computer, and other machines can't reach it. The hoo
 
 To see which sessions are open, the office reads the small files Claude Code keeps in `~/.claude/sessions`. It uses the session's id, process, kind, folder, status and time, never its title, and it never opens a conversation.
 
+With herdr running, the office also asks herdr which pane each session's process is in and what the space is called. It doesn't use the terminal titles in herdr's answer.
+
 ## When something looks wrong
 
 | What you see | Why, and what to do |
 |---|---|
-| An agent has no × | It was not started in herdr, or it has no hooks or did nothing since the office restarted, so its pane is not known. Close it in its own terminal |
+| An agent has no × | It is not in herdr, or herdr is not running. Close it in its own terminal |
 | A session only shows Thinking or Ready and stays at one desk | It was started in a folder without the hooks. Start it in the workspace, or link the project with `/pixel-office link` |
 | "The office is closed" | The office is not running: `systemctl --user restart pixel-office`, or `npm start` in its folder |
 | Sessions are at another desk after a restart | Nothing is saved. They move to the right desk at their next action |

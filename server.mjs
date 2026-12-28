@@ -6,9 +6,11 @@ import { lastWrite } from './src/log.mjs';
 import { Notifier } from './src/notify.mjs';
 import { Office } from './src/office.mjs';
 import { openSessions } from './src/sessions.mjs';
+import { Spaces } from './src/spaces.mjs';
 
 const office = new Office();
 const notifier = process.env.PIXEL_OFFICE_NOTIFY === '0' ? null : new Notifier();
+const spaces = new Spaces();
 const viewers = new Set();
 const files = {
   '/': ['index.html', 'text/html'],
@@ -33,6 +35,13 @@ function broadcast() {
   }, 50);
 }
 
+// Matches the office to the open sessions. Resolves to true when something changed.
+async function sync() {
+  const open = openSessions();
+  await spaces.refresh(open);
+  return office.sync(spaces.addTo(open));
+}
+
 async function readJson(req) {
   let raw = '';
   for await (const chunk of req) {
@@ -53,7 +62,7 @@ async function act({ action, group, id }) {
   }
   const agent = office.agents.get(id);
   if (!agent || agent.boss) return 'That agent has left.';
-  if (!agent.pane) return 'The herdr pane of that agent is not known. It is after its next action, if it runs in herdr with the office hooks.';
+  if (!agent.pane) return 'That agent is not running in herdr.';
   if (action === 'focus') return await focusAgent(agent.pane) ? undefined : 'That agent is no longer in its herdr pane.';
   if (action !== 'close') return 'Unknown action.';
   if (!await closeAgent(agent.pane)) return 'That agent is no longer in its herdr pane.';
@@ -71,7 +80,7 @@ const server = createServer(async (req, res) => {
     try {
       const event = await readJson(req);
       // A new session gets its name from the list of open sessions.
-      const added = !office.agents.has(event?.session) && office.sync(openSessions());
+      const added = !office.agents.has(event?.session) && await sync();
       if (office.apply(event) || added) broadcast();
       return reply(204);
     } catch {
@@ -106,10 +115,10 @@ const server = createServer(async (req, res) => {
   reply(404);
 });
 
-office.sync(openSessions());
+await sync();
 setInterval(() => office.sweep() && broadcast(), 30_000).unref();
 setInterval(async () => {
-  if (office.sync(openSessions())) broadcast();
+  if (await sync()) broadcast();
   if (await office.checkWaiting(lastWrite)) broadcast();
   await notifier?.check([...office.agents.values()]);
 }, 2000).unref();
