@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { WORKSPACE } from '../src/config.mjs';
 import { toEvent } from '../src/event.mjs';
 import { closeAgent, openAgent } from '../src/herdr.mjs';
 import { Notifier } from '../src/notify.mjs';
 import { Office } from '../src/office.mjs';
+import { folderName, openSessions } from '../src/sessions.mjs';
 
 const yes = () => true;
 const hook = (event, extra = {}) => ({ session_id: 's1', cwd: `${WORKSPACE}/hub`, hook_event_name: event, ...extra });
@@ -178,26 +181,96 @@ test('a pane without Claude Code is never closed', async () => {
   assert.deepEqual(h.log, ['agent get']);
 });
 
-test('an empty office fills with projects, and their desks are free again afterwards', () => {
+test('in an empty office every session has its own desk, named after its folder', () => {
   const o = new Office({ empty: true });
-  const send = (session, ts, state, project) => o.apply({ ts, session, event: 'PreToolUse', state, group: 'hub', project });
+  const open = (n, folder) => ({ ts: 1, session: `s${n}`, state: 'idle', group: 'hub', project: null, folder });
   const team = () => Object.values(o.snapshot().cast).map((c) => c.role);
   assert.deepEqual(team(), []);
-  send('s1', 1, 'reading');
-  assert.deepEqual(team(), ['Office Manager']);
-  send('s1', 2, 'reading', 'shop');
-  assert.deepEqual(team(), ['shop']);
-  send('s2', 3, 'reading', 'blog');
-  send('s3', 4, 'reading', 'shop');
-  assert.deepEqual(team(), ['shop', 'blog']);
-  for (const s of ['s1', 's3']) send(s, 5, 'gone');
-  assert.deepEqual(team(), ['blog']);
-  for (let i = 0; i < 12; i++) send(`t${i}`, 6, 'reading', `p${i}`);
-  assert.equal(team().length, 12); // all desks taken: the rest stay with the manager
-  assert.equal(o.agents.get('t11').project, 'p11');
+  const all = [open(1, 'team-hub'), open(2, 'team-hub'), open(3, 'shop')];
+  o.sync(all, 2);
+  assert.deepEqual(team(), ['team-hub', 'team-hub 2', 'shop']);
+  assert.equal(new Set([...o.agents.values()].map((a) => a.group)).size, 3);
+  // Work in another project shows in the status, and the desk stays.
+  const before = o.agents.get('s2').group;
+  const send = (ts, event, project) => o.apply({ ts, session: 's2', event, state: 'thinking', group: 'hub', project });
+  send(3, 'PreToolUse', 'shop');
+  send(4, 'PreToolUse', 'team-hub');
+  assert.deepEqual([o.agents.get('s2').group, o.agents.get('s2').project], [before, 'shop']);
+  send(5, 'UserPromptSubmit', 'team-hub');
+  assert.equal(o.agents.get('s2').project, null);
+  o.sync(all.slice(1), 6);
+  assert.deepEqual(team(), ['team-hub 2', 'shop']);
+});
+
+test('an event before the list of sessions gets its name later', () => {
+  const o = new Office({ empty: true });
+  o.apply({ ts: 1, session: 's1', event: 'SessionStart', state: 'idle', group: null });
+  assert.equal(o.agents.get('s1').name, 'Claude');
+  o.sync([{ ts: 1, session: 's1', state: 'idle', group: null, project: null, folder: 'shop' }], 2);
+  assert.equal(o.snapshot().cast[o.agents.get('s1').group].role, 'shop');
+});
+
+test('when all desks are taken a session stands at the last one until a desk is free', () => {
+  const o = new Office({ empty: true });
+  const all = Array.from({ length: 13 }, (_, i) => ({ ts: 1, session: `s${i}`, state: 'idle', group: null, project: null, folder: `p${i}` }));
+  o.sync(all, 2);
+  assert.equal(Object.keys(o.snapshot().cast).length, 12);
+  assert.equal(o.agents.get('s12').group, o.agents.get('s11').group);
+  const freed = o.agents.get('s0').group;
+  o.sync(all.slice(1), 3);
+  assert.equal(o.agents.get('s12').group, freed);
+  assert.equal(o.snapshot().cast[freed].role, 'p12');
+});
+
+test('a session is called after its link or its repo, not a folder inside it', () => {
+  const links = [{ folder: '/w/team/hub', name: 'team-hub' }];
+  const name = (cwd) => folderName(cwd, links, (path) => path === '/w/shop/.git');
+  assert.deepEqual(['/w/team/hub', '/w/shop/src/ui', '/w/my notes'].map(name), ['team-hub', 'shop', 'my-notes']);
 });
 
 test('a linked project belongs to its desk', () => {
   const { group, project } = toEvent(hook('PreToolUse', { tool_name: 'Bash', tool_input: { command: 'cd ~/code/shop/src && make' } }), 1, yes);
   assert.deepEqual([group, project], ['frontend', 'shop']);
+});
+
+test('open sessions are in without any event, stay while idle, and leave when closed', () => {
+  const o = new Office();
+  const s1 = { ts: 1, session: 's1', state: 'idle', group: 'devops', project: null };
+  const s2 = { ...s1, session: 's2' };
+  assert.equal(o.sync([s1, s2], 2), true);
+  assert.equal(o.sync([s1, s2], 3), false);
+  o.sweep(5 * 60 * 60_000);
+  assert.deepEqual([...o.agents.values()].map((a) => [a.name, a.state]), [['DevOps Engineer', 'idle'], ['DevOps Engineer 2', 'idle']]);
+  o.sync([{ ...s1, ts: 4, state: 'thinking' }, s2], 5);
+  assert.equal(o.agents.get('s1').state, 'thinking');
+  o.sync([s2], 6);
+  assert.deepEqual([...o.agents.keys()], ['s2']);
+});
+
+test('hooks win over the file of a session, which wins over a missing SessionEnd', () => {
+  const o = new Office();
+  const file = { ts: 10, session: 's1', state: 'idle', group: 'hub', project: null };
+  o.sync([file], 11);
+  // Sent before the file was last written, but it is the first event.
+  assert.equal(o.apply({ ts: 9, session: 's1', event: 'PreToolUse', state: 'editing', group: 'qa', project: 'moncli' }), true);
+  assert.equal(o.sync([{ ...file, ts: 12 }], 13), false);
+  assert.deepEqual([o.agents.get('s1').group, o.agents.get('s1').state], ['qa', 'editing']);
+  o.sync([], 14);
+  assert.equal(o.agents.size, 0);
+});
+
+test('only live interactive sessions count, and their title is left out', () => {
+  const root = mkdtempSync(`${tmpdir()}/pixel-office-`);
+  try {
+    const write = (pid, extra) => writeFileSync(`${root}/${pid}.json`, JSON.stringify({ pid, sessionId: `s${pid}`, cwd: `${WORKSPACE}/qa`, kind: 'interactive', name: 'hunter2', status: 'busy', statusUpdatedAt: 5, ...extra }));
+    write(1);
+    write(2);
+    write(3, { kind: 'bg' });
+    writeFileSync(`${root}/1.abc.key`, 'hunter2');
+    const open = () => openSessions(root, ({ pid }) => pid !== 2);
+    const s1 = { ts: 5, session: 's1', state: 'thinking', group: 'qa', project: null, folder: 'qa' };
+    assert.deepEqual(open(), [s1]);
+    writeFileSync(`${root}/1.json`, '{"pid":'); // being written
+    assert.deepEqual(open(), [s1]);
+  } finally { rmSync(root, { recursive: true }); }
 });

@@ -5,6 +5,7 @@ import { closeAgent, focusAgent, openAgent } from './src/herdr.mjs';
 import { lastWrite } from './src/log.mjs';
 import { Notifier } from './src/notify.mjs';
 import { Office } from './src/office.mjs';
+import { openSessions } from './src/sessions.mjs';
 
 const office = new Office();
 const notifier = process.env.PIXEL_OFFICE_NOTIFY === '0' ? null : new Notifier();
@@ -52,7 +53,7 @@ async function act({ action, group, id }) {
   }
   const agent = office.agents.get(id);
   if (!agent || agent.boss) return 'That agent has left.';
-  if (!agent.pane) return 'That agent is not running in herdr.';
+  if (!agent.pane) return 'The herdr pane of that agent is not known. It is after its next action, if it runs in herdr with the office hooks.';
   if (action === 'focus') return await focusAgent(agent.pane) ? undefined : 'That agent is no longer in its herdr pane.';
   if (action !== 'close') return 'Unknown action.';
   if (!await closeAgent(agent.pane)) return 'That agent is no longer in its herdr pane.';
@@ -68,7 +69,10 @@ const server = createServer(async (req, res) => {
   if (req.method === 'POST' && req.url === '/event') {
     if (req.headers.origin || req.headers['content-type'] !== 'application/json') return reply(403);
     try {
-      if (office.apply(await readJson(req))) broadcast();
+      const event = await readJson(req);
+      // A new session gets its name from the list of open sessions.
+      const added = !office.agents.has(event?.session) && office.sync(openSessions());
+      if (office.apply(event) || added) broadcast();
       return reply(204);
     } catch {
       return reply(400);
@@ -102,8 +106,10 @@ const server = createServer(async (req, res) => {
   reply(404);
 });
 
+office.sync(openSessions());
 setInterval(() => office.sweep() && broadcast(), 30_000).unref();
 setInterval(async () => {
+  if (office.sync(openSessions())) broadcast();
   if (await office.checkWaiting(lastWrite)) broadcast();
   await notifier?.check([...office.agents.values()]);
 }, 2000).unref();

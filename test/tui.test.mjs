@@ -21,19 +21,22 @@ test('every size fits the screen', () => {
 
 test('shows characters when there is room, and a list when not', () => {
   assert.match(plain(render(office(), 160, 50)).join('\n'), /▀/);
-  const small = plain(render(office(), 80, 24)).join('\n');
+  const small = plain(render(office(), 80, 14)).join('\n');
   assert.doesNotMatch(small, /▀/);
   assert.match(small, /● Mobile Developer +Needs you: demo/);
   assert.match(small, /1 needs you/);
+  assert.doesNotMatch(small, /Designer|Office Manager/); // no session, so nobody there
   assert.match(small, /Mobile Developer {2}I need you on demo/);
 });
 
 test('the grid has full rows and the chat does not repeat names', () => {
-  const o = office();
-  const [m] = o.messages;
+  const full = new Office();
+  Object.keys(full.snapshot().cast).forEach((group, i) => full.apply({ ts, session: `s${i}`, event: 'PreToolUse', state: 'waiting', group, project: 'demo' }));
+  const o = full.snapshot();
+  const m = o.messages.find((l) => l.name === 'Mobile Developer');
   const messages = [m, { ...m, id: 2, text: 'Next line' }];
   const lines = plain(render({ ...o, messages }, 179, 44, { now: ts }));
-  assert.equal(lines.filter((l) => /On standby|Designer/.test(l)).length, 2);
+  assert.equal(lines.filter((l) => /Office Manager|Designer/.test(l)).length, 2);
   assert.match(lines.find((l) => l.includes('Next line')), /^ +\d\d:\d\d +Mobile Developer +Next line *$/);
   assert.match(lines[lines.findIndex((l) => l.includes('Next line')) + 1], /^ +I need you on demo *$/);
 });

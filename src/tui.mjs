@@ -9,13 +9,6 @@ const STATUS = {
   browsing: 'Searching the web', delegating: 'Briefing an intern', connecting: 'Using an app', waiting: 'Needs you', error: 'Hit a problem',
 };
 const ARMS = { waiting: 'up', thinking: 'chin', idle: 'mug', break: 'mug' };
-// What people do at their desk without a session.
-const RESTS = [
-  { text: 'Having a coffee', arms: 'mug' },
-  { text: 'Reading a book', arms: 'book' },
-  { text: 'Scrolling on the phone', arms: 'phone' },
-];
-const REST_MS = 60_000;
 export const BEAT_MS = 250; // slower than the page: every beat is work for the terminal too
 
 // Pictures in pixels: someone at their desk, or head and shoulders in a smaller pane.
@@ -74,7 +67,6 @@ const mix = (a, b, part) => a.map((v, i) => Math.round(v * (1 - part) + b[i] * p
 // What someone is doing with their hands at this moment. The same moves as in public/office.js.
 function pose(d, beat) {
   const blink = (beat + d.group.length * 7) % 23 === 0;
-  if (d.away) return { arms: d.rest.arms, blink };
   if (ARMS[d.state]) return { arms: ARMS[d.state], blink };
   // The hands take turns: fast while writing, slower while reading or between steps.
   const slow = ['reading', 'working'].includes(d.state);
@@ -82,7 +74,7 @@ function pose(d, beat) {
   return { arms: 'desk', blink, keys: !typing ? null : !slow ? beat % 2 : beat % 12 < 8 ? Math.floor(beat / 2) % 2 : null };
 }
 
-const isOn = (d) => !['away', 'idle', 'break'].includes(d.state);
+const isOn = (d) => !['idle', 'break'].includes(d.state);
 
 // The desk in front of someone, with their screen and their own things on the right.
 function drawDesk(scene, d, { arms, keys }, beat) {
@@ -110,7 +102,6 @@ function drawDesk(scene, d, { arms, keys }, beat) {
 
 // Someone on a tile, at their desk when there is room for it. Two pixels per character:
 // the upper half is the text color, the lower half the background.
-// Someone without a session is faded and gray.
 const drawn = new Map(); // finished pictures, because the same few moves keep coming back
 function picture(d, beat, atWork) {
   const { keys, ...now } = pose(d, beat);
@@ -124,7 +115,7 @@ function picture(d, beat, atWork) {
   const h = atWork ? DESK_H : BUST_H;
   const scene = new Canvas();
   Object.assign(scene, { width: w, height: h });
-  const tile = d.away ? rgb(TILE) : mix(rgb(TILE), rgb(d.color), 0.22);
+  const tile = mix(rgb(TILE), rgb(d.color), 0.22);
   scene.fillStyle = `rgb(${tile.join()})`;
   scene.fillRect(0, 0, w, h);
   const person = sprite(LOOKS[d.group], d.color, now);
@@ -139,10 +130,7 @@ function picture(d, beat, atWork) {
   const at = (x, y) => {
     if ((x === 0 || x === w - 1) && (y === 0 || y === h - 1)) return null; // rounded corners
     const i = (y * w + x) * 4;
-    const color = [...scene.pixels.subarray(i, i + 3)];
-    if (!d.away) return color.join(';');
-    const light = color[0] * 0.3 + color[1] * 0.59 + color[2] * 0.11;
-    return mix(mix(color, [light, light, light], 0.65), tile, 0.5).join(';');
+    return scene.pixels.subarray(i, i + 3).join(';');
   };
   const lines = [];
   const rows = rowsOf(h);
@@ -180,15 +168,12 @@ function desk(group, { cast, agents }, now) {
   const a = atDesk(agents, group);
   const { role, color } = cast[group];
   const more = agents.filter((o) => o.group === group).length - 1;
-  const state = a ? shown(a, now) : 'away';
-  // Everyone switches at another moment.
-  const turn = Object.keys(cast).indexOf(group);
-  const rest = RESTS[Math.floor(now / REST_MS + turn * 0.4) % RESTS.length];
+  const state = shown(a, now);
   return {
-    group, color, state, rest, away: !a,
+    group, color, state,
     name: role + (more > 0 ? ` +${more}` : ''),
-    status: a ? STATUS[state] + (a.project ? `: ${a.project}` : '') : group === 'hub' ? 'On standby' : rest.text,
-    tone: state === 'waiting' ? YELLOW : state === 'error' ? RED : ['away', 'idle', 'break'].includes(state) ? GRAY : TEXT,
+    status: STATUS[state] + (a.project ? `: ${a.project}` : ''),
+    tone: state === 'waiting' ? YELLOW : state === 'error' ? RED : ['idle', 'break'].includes(state) ? GRAY : TEXT,
   };
 }
 
@@ -198,7 +183,7 @@ function card(d, w, beat, atWork) {
   const left = Math.floor((w - width) / 2);
   return [
     ...lines.map((l) => ' '.repeat(left) + l + ' '.repeat(w - width - left)),
-    (d.away ? '' : BOLD) + paint(d.away ? GRAY : d.color, center(d.name, w - 2)) + '  ',
+    BOLD + paint(d.color, center(d.name, w - 2)) + '  ',
     paint(d.tone, center(d.status, w - 2)) + '  ',
     ' '.repeat(w),
   ];
@@ -206,7 +191,7 @@ function card(d, w, beat, atWork) {
 
 function row(d, w) {
   const nameW = Math.min(26, Math.floor(w / 2));
-  return paint(d.away ? GRAY : d.color, cell(`${d.away ? '○' : '●'} ${d.name}`, nameW)) + paint(d.tone, cut(d.status, w - nameW));
+  return paint(d.color, cell(`● ${d.name}`, nameW)) + paint(d.tone, cut(d.status, w - nameW));
 }
 
 // The newest line is at the top left and the oldest at the bottom right, in two columns when there is room.
@@ -276,7 +261,8 @@ export function render(snapshot, w, h, { now = Date.now(), closed = false } = {}
   const rule = paint(LINE, '─'.repeat(inner));
   const lines = [header(snapshot, inner, now, closed), rule];
   if (snapshot) {
-    const desks = Object.keys(snapshot.cast).map((group) => desk(group, snapshot, now));
+    // Only desks with a session: nobody sits at the others.
+    const desks = Object.keys(snapshot.cast).filter((group) => atDesk(snapshot.agents, group)).map((group) => desk(group, snapshot, now));
     const grid = layout(desks.length, inner, h);
     if (grid) {
       const { columns, atWork } = grid;
@@ -289,7 +275,7 @@ export function render(snapshot, w, h, { now = Date.now(), closed = false } = {}
         for (let y = 0; y < group[0].length; y++) lines.push(left + group.map((c) => c[y]).join(''));
       }
     } else lines.push(...desks.map((d) => row(d, inner)));
-    lines.push(rule);
+    if (desks.length) lines.push(rule);
     const room = h - lines.length;
     if (room > 0) {
       lines.push(...(snapshot.messages.length ? chat(snapshot.messages, inner, room) : [paint(GRAY, cut('Quiet so far. Start Claude Code in your workspace.', inner))]));

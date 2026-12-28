@@ -24,23 +24,6 @@ export const standing = (group, slot) => {
   const { x, top, ax } = DESKS[group];
   return { kind: 'guest', x: x + (slot % 2 ? -32 : 32), y: Math.min(top + 21 + Math.floor(slot / 2) * 7, H - 2), ax };
 };
-// Shared places to rest. x, y is where the feet go, ax is the aisle that leads there, and
-// via is the height at which to cross from the aisle when the straight way is blocked.
-// does lists what people do there, see ACTIVITIES in office.js. People in one area talk.
-const sofa = (x) => ({ x, y: 206, ax: 184, sofa: true, area: 'sofa', does: ['phone', 'coffee', 'book'] });
-export const SPOTS = [
-  sofa(132), sofa(148), sofa(164),
-  { x: 136, y: 252, ax: 184, area: 'counter', does: ['coffee'] }, { x: 160, y: 252, ax: 184, area: 'counter', does: ['coffee'] },
-  { x: 18, y: 107, ax: 86, dir: 'back', area: 'window', does: ['window'] }, { x: 36, y: 107, ax: 86, dir: 'back', area: 'window', does: ['window'] },
-  { x: 400, y: 107, ax: 372, via: CORRIDOR, dir: 'back', does: ['window'] },
-  { x: 77, y: 107, ax: 86, dir: 'back', does: ['shelf'] },
-  { x: 374, y: 262, ax: 372, does: ['water'] },
-  { x: 416, y: 245, ax: 372, via: 216, sit: true, does: ['cat'] },
-  { x: 197, y: 264, ax: 184, dir: 'right', does: ['plant'] },
-];
-// Next to a colleague's desk, for a chat.
-export const beside = (group) => ({ x: DESKS[group].x + 32, y: DESKS[group].top + 21, ax: DESKS[group].ax, dir: 'left', host: group });
-
 export const rects = (g) => (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
 // Lit block: bright top edge, shaded right and bottom.
 export const block = (r) => (x, y, w, h, color) => {

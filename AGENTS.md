@@ -26,6 +26,7 @@ Claude Code hooks send each event to a small local server, which streams the off
 ## Rules
 
 - `src/event.mjs` decides what leaves a hook: session id, agent id and type, event name, state, group, project and herdr pane id. Never add prompts, commands, file names, file contents or tool results.
+- `src/sessions.mjs` reads `~/.claude/sessions/<pid>.json` to know which sessions are open. Use only the fields it takes now, never the title (`name`), and never open the `.key` files beside them.
 - `~/.config/pixel-office/config.json` is private. Keep its folders, roles and project names out of this repo.
 - The installer only adds and removes its own hooks, links and files. In a linked project that is only the hooks in `.claude/settings.local.json`. It never changes the global Claude Code settings.
 - The hook prints nothing and always exits 0, so it cannot affect a session.
@@ -37,13 +38,14 @@ Claude Code hooks send each event to a small local server, which streams the off
 - Hooks run in the background, so events can arrive out of order. The office drops any event older than the agent's last one. `SessionEnd` is not in the background, because the session is closing.
 - A group is a desk id, such as `frontend`. The config says which folder belongs to it. It comes from the paths a tool touches, then from the session's folder. Touching a manager folder, or reading in a `quiet` one, does not move an agent, because every task does that.
 - Claude Code reads the hooks only from the folder a session starts in, not from the folders above it. That is why each role folder and each linked project has them.
-- In an empty office (`empty` in the config) the hook sends the project with group `hub`, and `src/office.mjs` gives it a free desk. The team in a snapshot then changes, so chat lines carry their own color and job.
+- In an empty office (`empty` in the config, used on this machine) `src/office.mjs` gives each session its own desk and never moves it. The name comes from `folderName()` in `src/sessions.mjs`: the link that covers the session's folder, else its repo's folder. The project in an event only shows in the status. The team in a snapshot changes, so chat lines carry their own color and job.
+- `Office.sync` adds and removes sessions by those files every 2 seconds, also sessions without hooks. Once a hook event arrives (`hooked`), the hooks decide the state and desk. The files are internal to Claude Code (seen in 2.1.358) and have no herdr pane, so focus and close need one hook event first.
 - Cancelling a permission prompt sends no event either. `src/log.mjs` notices it from the modified time of the session's log in `~/.claude/projects`. It must never open that file.
 - Interrupting a turn sends no event. A busy agent with no events for 15 minutes becomes idle.
 
 - The room is drawn at 480x270, copied to the page canvas at the next whole scale up, then shrunk to fit. It redraws on a 180 ms beat, and more often only while someone walks. The chat and desk labels are HTML placed over it with `--k`, so the `#chat` position in `style.css` must match `SCREEN` in `room.js`.
-- All work is drawn at the desk. With a fixed team the characters are always in, so a person at a desk does not mean a session: the nameplate does. Without a session, or on a break, `rest()` gives them something from `SPOTS` (places, `room.js`) and `ACTIVITIES` (`office.js`). The Office Manager never leaves the desk. `shown()` in `public/office.js` picks what to display: the last tool stays up for 4 seconds, then `Working` until the next one, and `Ready` becomes `On a break` after 5 minutes, except for the Office Manager.
-- Hand-offs, breaks and walks are worked out in the page (`public/office.js`) from changes between snapshots. The server only knows agents, states and messages. The one who gets the task picks it up at the other desk. A character walking with a paper is a hand-off, not work.
+- A person at a desk means an open session: `staffDesk()` lets them in and out. All work is drawn at the desk, and so are breaks. An empty desk keeps its nameplate, which starts a session. The terminal version leaves empty desks out. `shown()` in `public/office.js` picks what to display: the last tool stays up for 4 seconds, then `Working` until the next one, and `Ready` becomes `On a break` after 5 minutes, except for the Office Manager.
+- Hand-offs, breaks and walks are worked out in the page (`public/office.js`) from changes between snapshots. The server only knows agents, states and messages. Whoever comes in for the task picks it up at the old desk. A character walking with a paper is a hand-off, not work.
 - The page controls herdr through `/act`. The hook sends `HERDR_PANE_ID`, which links a session to its pane. A session opened from a desk starts in the desk's `start` folder, or its hooks would not run, and `PIXEL_OFFICE_DESK` puts it at that desk.
 - The terminal version draws with `public/sprites.js` and parts of `public/room.js` on a small stand-in canvas. Its labels and timings are a copy of those in `public/office.js`: change both.
 - A new file in `public/` must be added to `files` in `server.mjs`.
@@ -57,6 +59,7 @@ Claude Code hooks send each event to a small local server, which streams the off
 | Config, port | `src/config.mjs` |
 | Installer, `/pixel-office` command | `install.sh`, `src/setup.mjs` |
 | Docs, also shown at https://pixel-office.sultankautsar.com/docs | `docs/guide.md`. After a change, run `npm run office:sync` in the site repo, `~/workspace/personal/sultan-kautsar/pixel-office` |
+| Which sessions are open | `src/sessions.mjs`, `sync()` in `src/office.mjs` |
 | Hook | `hooks/send.mjs`, `src/event.mjs` |
 | Office state and chat lines | `src/office.mjs` |
 | Open, go to and close agents in herdr | `src/herdr.mjs`, `act()` in `server.mjs` |

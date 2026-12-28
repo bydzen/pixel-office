@@ -1,5 +1,5 @@
 import { LOOKS, canvas, sprite, visitorLook } from './sprites.js';
-import { CORRIDOR, DESKS, DOOR, H, SPOTS, W, background, beside, drawChair, drawCounter, drawDesk, drawEvening, drawHands, drawLive, drawLounge, drawShadow, drawSteam, standing } from './room.js';
+import { CORRIDOR, DESKS, DOOR, H, W, background, drawChair, drawCounter, drawDesk, drawEvening, drawHands, drawLive, drawLounge, drawShadow, drawSteam, standing } from './room.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls ?? '', textContent: text ?? '' });
@@ -10,28 +10,16 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 const SPEED = 60; // pixels per second
 const HURRY = 130; // with a task waiting
-const REST_MS = [30_000, 90_000]; // how long someone without a task keeps doing the same thing
+const REST_MS = [30_000, 90_000]; // how long someone on a break keeps doing the same thing
 const BEAT_MS = 180; // everything except walking moves on this beat
 const HOLD_MS = 4000; // tools are often over in an instant, so show the last one a little longer
 const HANDOFF_MS = 2500; // time spent handing over a task
-const BREAK_AFTER_MS = 5 * 60_000; // finished this long ago: off to rest
+const BREAK_AFTER_MS = 5 * 60_000; // finished this long ago: time for a coffee
 const STATUS = {
   idle: 'Ready', break: 'On a break', thinking: 'Thinking', working: 'Working', reading: 'Reading files', editing: 'Editing files', running: 'Running a command',
   browsing: 'Searching the web', delegating: 'Briefing an intern', connecting: 'Using an app', waiting: 'Needs you', error: 'Hit a problem',
 };
-// What people do when there is no task.
-const ACTIVITIES = {
-  coffee: { text: 'Having a coffee', arms: 'mug' },
-  book: { text: 'Reading a book', arms: 'book' },
-  phone: { text: 'Scrolling on the phone', arms: 'phone' },
-  window: { text: 'Enjoying the view' },
-  shelf: { text: 'Picking a book' },
-  water: { text: 'Getting some water', arms: 'mug' },
-  cat: { text: 'Petting the cat' },
-  plant: { text: 'Watering the plants', arms: 'can' },
-  chat: { text: 'Chatting' },
-};
-const AT_DESK = ['coffee', 'book', 'phone'];
+const BREAK_ARMS = ['mug', 'book', 'phone'];
 const TOOLS = ['reading', 'editing', 'running', 'browsing', 'delegating', 'connecting'];
 
 // What to show for an agent: between two steps it is still working, not back to square one.
@@ -93,13 +81,11 @@ const seat = (group) => ({ kind: 'desk', x: DESKS[group].x, y: DESKS[group].top 
 // Adds the walk to a place, starting from wherever the current walk ends.
 function goTo(p, to) {
   const from = p.at;
-  let start = p.path.at(-1) ?? [p.x, p.y];
-  if (from.via) p.path.push(start = [start[0], from.via]);
-  const y = to.via ?? to.y;
+  const start = p.path.at(-1) ?? [p.x, p.y];
+  const { y } = to;
   p.path.push(...(from.ax === to.ax
     ? [[from.ax, start[1]], [to.ax, y], [to.x, y]]
     : [[from.ax, start[1]], [from.ax, CORRIDOR], [to.ax, CORRIDOR], [to.ax, y], [to.x, y]]));
-  if (to.via) p.path.push([to.x, to.y]);
   p.at = to;
 }
 
@@ -124,10 +110,9 @@ function handOffs(agents) {
   for (const a of agents) {
     if (a.boss) continue;
     const from = desks.get(a.id);
-    // Whoever gets the task picks it up, unless they are busy at their desk already.
+    // Whoever comes in for the task picks it up at the old desk.
     const p = people.get(a.group);
-    const giver = people.get(from);
-    if (giver && !giver.leaving && from !== a.group && p && !onDuty(p) && !document.hidden) {
+    if (from && from !== a.group && p?.agent?.id === a.id && p.at === DOOR) {
       const { x, ax, top } = DESKS[from];
       p.errand = { kind: 'errand', x: x - 32, y: top + 21, ax, dir: 'right', from };
     }
@@ -137,17 +122,21 @@ function handOffs(agents) {
   for (const id of desks.keys()) if (!now.has(id)) desks.delete(id);
 }
 
-// Adds who is new and sends out who left. Only an empty office changes after the first time.
+function sendOut(p, instant) {
+  if (!p || p.leaving) return;
+  if (instant) { people.delete(p.id); return; }
+  Object.assign(p, { leaving: true, agent: null, errand: null, carry: false });
+  goTo(p, DOOR);
+}
+
+// Adds and removes desks. Only an empty office changes after the first time.
 function roster(newCast, instant) {
   cast = newCast;
   for (const [group, { li, role }] of labels) {
     if (cast[group]?.role === role) continue;
     li.remove();
     labels.delete(group);
-    const p = people.get(group);
-    if (instant) { people.delete(group); continue; }
-    Object.assign(p, { leaving: true, agent: null, errand: null, carry: false });
-    goTo(p, DOOR);
+    sendOut(people.get(group), instant);
   }
   for (const [group, c] of Object.entries(cast)) {
     if (labels.has(group)) continue;
@@ -164,19 +153,17 @@ function roster(newCast, instant) {
     li.append(go, close);
     $('desks').append(li);
     labels.set(group, { role: c.role, li, status, go, close });
-    // A fixed team is always in, with or without a session. In an empty office people come in by the door.
-    const from = instant ? seat(group) : DOOR;
-    people.set(group, { id: group, group, look: LOOKS[group], color: c.color, agent: null, at: from, path: [], x: from.x, y: from.y, dir: 'front', since: 0, until: 0 });
-    if (!instant) goTo(people.get(group), seat(group));
   }
 }
 
-// Puts the busiest session of a group at its desk.
+// Puts the busiest session of a group at its desk. Without a session nobody is there.
 function staffDesk(group, agents, instant) {
   const here = agents.filter((a) => !a.boss && a.group === group);
-  const p = people.get(group);
-  const current = here.find((a) => a.id === p.agent?.id);
+  let p = people.get(group);
+  const current = here.find((a) => a.id === p?.agent?.id);
   const next = [current, ...here].find((a) => a && a.state !== 'idle') ?? current ?? here[0] ?? null;
+  if (!next) { sendOut(p, instant); return null; }
+  if (!p) people.set(group, p = { id: group, group, look: LOOKS[group], path: [], at: DOOR, x: DOOR.x, y: DOOR.y, dir: 'front', since: 0, until: 0 });
   // Two sessions trade places without anyone walking around.
   if (current && next !== current && people.has(next.id)) {
     const guest = people.get(next.id);
@@ -184,13 +171,12 @@ function staffDesk(group, agents, instant) {
     guest.id = current.id;
     people.set(current.id, guest);
   }
-  p.agent = next;
+  Object.assign(p, { agent: next, leaving: false, color: cast[group].color });
   if (instant) {
     p.errand = null;
     p.carry = false;
-    if (onDuty(p)) p.at = seat(group);
-    else rest(p, performance.now());
-    Object.assign(p, { x: p.at.x, y: p.at.y, dir: p.at.dir ?? 'front', path: [] });
+    p.at = seat(group);
+    Object.assign(p, { x: p.at.x, y: p.at.y, dir: 'front', path: [] });
   }
   return next;
 }
@@ -201,9 +187,9 @@ function update({ cast: newCast, agents, messages }) {
   opened = true;
   roster(newCast, instant);
   staff = agents;
-  handOffs(agents);
   const seated = new Set();
   for (const group of labels.keys()) seated.add(staffDesk(group, agents, instant)?.id);
+  handOffs(agents);
   const seen = new Set();
   for (const a of agents) {
     if (seated.has(a.id)) continue;
@@ -235,8 +221,7 @@ function label() {
     const show = atDesk(group);
     close.hidden = !show?.pane;
     const state = show ? shown(show) : 'away';
-    // Without a session it says what its owner is up to.
-    const text = show ? STATUS[state] + (show.project ? `: ${show.project}` : '') : group === 'hub' ? 'On standby' : ACTIVITIES[people.get(group).activity]?.text ?? '';
+    const text = show ? STATUS[state] + (show.project ? `: ${show.project}` : '') : 'Empty';
     if (li.className === state && status.textContent === text) continue;
     li.className = state;
     go.title = `${cast[group].job}. ${show ? 'Click to go to it in herdr' : 'Click to start it in herdr'}`;
@@ -260,38 +245,8 @@ function chat(messages) {
   if (atEnd) box.scrollTop = box.scrollHeight;
 }
 
-// The manager is always on duty, the others when their session is not on a break.
-const onDuty = (p) => p.group === 'hub' || Boolean(p.agent && shown(p.agent) !== 'break');
+const onDuty = (p) => Boolean(p.agent && shown(p.agent) !== 'break');
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
-const restTime = () => REST_MS[0] + Math.random() * (REST_MS[1] - REST_MS[0]);
-// Someone at their desk with nothing to do, so with time for a chat.
-const hasTime = (p) => p && !p.agent && !p.errand && !p.path.length && p.at.kind === 'desk';
-
-// Finds something to do for someone without a task, and something else after a while.
-function rest(p, now) {
-  const bored = now > p.until && !(calm.matches && p.activity);
-  const alone = p.at.host && !hasTime(people.get(p.at.host));
-  if (p.activity && !bored && !alone) return;
-  p.until = now + restTime();
-  const others = [...people.values()].filter((o) => o !== p);
-  const hosts = others.filter((o) => hasTime(o) && o.activity && !others.some((v) => v.at.host === o.group));
-  const dice = Math.random();
-  if (dice < 0.2 && hosts.length) {
-    const host = pick(hosts);
-    host.until = Math.max(host.until, p.until);
-    p.activity = 'chat';
-    return goTo(p, { ...beside(host.group), kind: 'rest' });
-  }
-  const free = SPOTS.filter((s) => s !== p.at.spot && !others.some((o) => o.at.spot === s));
-  if (dice < 0.6 || !free.length) {
-    p.activity = pick(AT_DESK);
-    if (p.at.kind !== 'desk') goTo(p, seat(p.group));
-    return;
-  }
-  const spot = pick(free);
-  p.activity = pick(spot.does);
-  goTo(p, { ...spot, kind: 'rest', spot });
-}
 
 function send(p, now) {
   if (p.guest || p.leaving || p.path.length) return;
@@ -301,8 +256,11 @@ function send(p, now) {
     p.carry = true;
   }
   p.errand = null;
-  if (!onDuty(p)) return rest(p, now);
-  p.activity = null;
+  if (onDuty(p)) p.arms = null;
+  else if (!p.arms || (now > p.until && !calm.matches)) {
+    p.arms = pick(BREAK_ARMS);
+    p.until = now + REST_MS[0] + Math.random() * (REST_MS[1] - REST_MS[0]);
+  }
   if (p.at.kind !== 'desk') goTo(p, seat(p.group));
 }
 
@@ -329,9 +287,7 @@ function pose(p, beat) {
   if (p.path.length) return { dir: p.dir, step: 1 + (beat % 4), ...(p.carry && p.dir !== 'back' && { arms: 'paper' }) };
   if (p.at.kind === 'errand') return { dir: 'right' };
   const blink = (beat + p.id.length * 7) % 23 === 0;
-  if (!onDuty(p) && !p.guest) return { dir: p.at.dir, arms: ACTIVITIES[p.activity]?.arms, blink, sit: Boolean(p.at.sofa || p.at.sit) };
-  // The manager on standby: a coffee, some notes, or just looking around.
-  if (!p.agent) return { arms: ['mug', 'desk', 'book', 'desk'][Math.floor(beat / 80) % 4], blink };
+  if (!onDuty(p) && !p.guest) return { arms: p.arms, blink };
   const state = shown(p.agent);
   if (state === 'waiting') return { arms: 'up', blink };
   if (p.guest) return { arms: state === 'reading' ? 'book' : typing(p) ? 'laptop' : 'down', blink };
@@ -359,13 +315,11 @@ const ICONS = {
   connecting: ['#ffffff', '#7a55b8', [[2, 1, 1, 2], [5, 1, 1, 2], [1, 3, 6, 2], [2, 5, 4, 1], [3, 6, 2, 2]]],
   delegating: ['#ffffff', '#3b8a7c', [[3, 1, 2, 3], [1, 5, 6, 3], [2, 4, 4, 1]]],
 };
-const HEART = [[1, 1, 2, 1], [5, 1, 2, 1], [0, 2, 8, 2], [1, 4, 6, 1], [2, 5, 4, 1], [3, 6, 2, 1]];
 function bubble(p, beat, talking) {
   // Beside the head and below the nameplate of the desk behind.
   const x = Math.round(p.x) + 17;
   const y = Math.round(p.y) - 22;
-  const happy = p.activity === 'cat' && beat % 40 < 14;
-  if (p.path.length || (!p.agent && !talking && !happy)) return;
+  if (p.path.length || (!p.agent && !talking)) return;
   const state = p.agent && shown(p.agent);
   const lift = calm.matches ? 0 : Math.floor(beat / 3) % 2;
   const box = (color) => {
@@ -376,10 +330,6 @@ function bubble(p, beat, talking) {
     box('#ffffff');
     g.fillStyle = '#5a6290';
     g.fillRect(x - 4, y + 2 + lift, 7, 1); g.fillRect(x - 4, y + 4 + lift, 5, 1); g.fillRect(x - 4, y + 6 + lift, 6, 1);
-  } else if (happy) {
-    box('#ffffff');
-    g.fillStyle = '#e0566a';
-    for (const [dx, dy, w, h] of HEART) g.fillRect(x - 4 + dx, y + lift + dy, w, h);
   } else if (ICONS[state]) {
     const [color, ink, parts] = ICONS[state];
     box(color);
@@ -392,24 +342,13 @@ function bubble(p, beat, talking) {
   }
 }
 
-// Who is talking: whoever hands over a task, and people resting together, in turns with a pause.
-function speakers(now) {
-  const here = [...people.values()].filter((p) => !p.path.length);
+// Who is talking: whoever hands over a task, when they are still at their desk.
+function speakers() {
   const talking = new Set();
-  const circles = new Map();
-  const join = (key, p) => circles.set(key, [...circles.get(key) ?? [], p]);
-  for (const p of here) {
-    if (p.at.kind === 'errand') {
-      const giver = people.get(p.at.from);
-      talking.add(giver && !giver.path.length && giver.at.kind === 'desk' ? giver : p);
-    }
-    if (p.at.area) join(p.at.area, p);
-    if (p.at.host && hasTime(people.get(p.at.host))) { join(p.at.host, people.get(p.at.host)); join(p.at.host, p); }
-  }
-  let i = 0;
-  for (const circle of circles.values()) {
-    const turn = Math.floor(now / 2500 + i++ * 0.4) % (circle.length + 1);
-    if (circle.length > 1 && circle[turn]) talking.add(circle[turn]);
+  for (const p of people.values()) {
+    if (p.path.length || p.at.kind !== 'errand') continue;
+    const giver = people.get(p.at.from);
+    if (giver && !giver.path.length && giver.at.kind === 'desk') talking.add(giver);
   }
   return talking;
 }
@@ -439,18 +378,17 @@ function draw(now) {
   }
   for (const p of people.values()) {
     const seated = !p.path.length && p.at.kind === 'desk';
-    const sofa = !p.path.length && p.at.sofa;
     things.push({
-      z: p.y + (sofa ? 2 : 0) + (p.guest ? 0.5 : 0),
+      z: p.y + (p.guest ? 0.5 : 0),
       draw: () => {
-        if (!seated && !sofa) drawShadow(g, p.x, p.y);
+        if (!seated) drawShadow(g, p.x, p.y);
         g.drawImage(sprite(p.look, p.color, pose(p, beat)), Math.round(p.x) - 10, Math.round(p.y) - 28);
       },
     });
   }
   things.sort((a, b) => a.z - b.z).forEach((t) => t.draw());
   if (evening) drawEvening(g);
-  const talking = speakers(now);
+  const talking = speakers();
   for (const p of people.values()) bubble(p, beat, talking.has(p));
 
   view.imageSmoothingEnabled = false;
@@ -495,8 +433,6 @@ function loop(now) {
   requestAnimationFrame(loop);
   if (now - last < 45) return; // about 20 frames a second is plenty for pixel art
   const dt = Math.min((now - last) / 1000, 0.2);
-  // Back from a background tab: do not let everyone get up at once.
-  if (now - last > 5000) for (const p of people.values()) p.until = now + restTime();
   last = now;
   for (const p of [...people.values()]) {
     send(p, now);

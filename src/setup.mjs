@@ -180,7 +180,7 @@ function dropLink({ at }) {
 function status() {
   const config = needConfig();
   const lines = [`Workspace: ${config.workspace}`, `Office: http://pixel-office.localhost:${PORT}`];
-  if (config.empty) lines.push('Desks: none, every project gets its own');
+  if (config.empty) lines.push('Desks: none, every open session gets its own');
   else lines.push('Desks:', ...Object.entries(config.desks).map(([id, d]) => `  ${id}: ${d.role ?? TEAM[id].role}. ${d.job ?? TEAM[id].job}`));
   lines.push(config.links?.length ? 'Linked projects:' : 'Linked projects: none', ...(config.links ?? []).map((l) => `  ${l.name}: ${l.folder}${l.desk ? ` (${l.desk})` : ''}`));
   return lines.join('\n');
@@ -217,7 +217,7 @@ async function questions(o, service) {
   if (!o.mode && !o.team) {
     console.log(`How should the office start?
   1  Ready-made: a full team, one folder for each role
-  2  Empty: nobody is in. Someone walks in for each project you open
+  2  Empty: nobody is in. Someone walks in for each session you open
   3  Pick the team yourself`);
     const choice = await ask('Your choice', '1');
     if (!['1', '2', '3'].includes(choice)) stop('Choose 1, 2 or 3.');

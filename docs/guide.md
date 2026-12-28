@@ -15,7 +15,7 @@ This downloads the office to `~/.local/share/pixel-office` and asks how it shoul
 | Choice | What you get |
 |---|---|
 | Ready-made | A full team: an Office Manager and 11 roles, from Frontend Developer to Librarian. Each role has its own folder with a `CLAUDE.md` that tells Claude its job |
-| Empty | Nobody is in. Someone walks in for each project you open, and leaves when you close it |
+| Empty | Nobody is in and there are no roles. Someone walks in for each Claude Code session you open, and leaves when you close it |
 | Pick the team | Ready-made, with only the roles you choose |
 
 Your work goes in one separate folder, the workspace: `~/pixel-office-workspace` unless you choose another. Your global Claude Code settings don't change. The folder keeps things apart, but it isn't a security sandbox: Claude can still reach other files when you allow it.
@@ -69,13 +69,13 @@ It removes the service, the hooks, the links and the command. Your workspace and
    ```
 
    A role's folder works too, such as `frontend/`.
-3. The Office Manager, always at the desk, takes the session.
+3. The Office Manager comes in and takes the session.
 4. Ask for what you want, for example "fix the contact form on my shop".
 5. When Claude starts on that project's files, the right agent picks up the task from the Office Manager and carries on at their own desk.
 
-Close the session and the agent goes back to resting.
+A desk has someone only while a Claude Code session is open there, also when it is idle. Close the session and they leave.
 
-In an empty office there is no team. Someone walks in for each project you work on, named after its folder, and leaves when its last session ends. There is room for 11 projects at once. After that, sessions stay with the Office Manager.
+In an empty office there is no team. Every open session has its own desk, named after the project folder it was started in, or after the name of its link. A second session in the same folder gets a number, such as `shop 2`. The desk stays the same when Claude works in another project: the status shows that project. There are 12 desks. More sessions stand at the last desk until one is free. A role team can become an empty office: set `"empty": true` in the [config](#change-the-team) and restart the office.
 
 ## Link a project you already have
 
@@ -95,7 +95,7 @@ This only works while [herdr](https://herdr.dev) is running. Herdr is a terminal
 
 | Click | What happens |
 |---|---|
-| A desk or person without a session (light nameplate) | Starts Claude Code for that desk in a new herdr tab and goes there |
+| An empty desk (light nameplate, only in an office with roles) | Starts Claude Code for that desk in a new herdr tab and goes there |
 | An agent with a session, or its nameplate | Goes to its herdr pane. An intern leads to the session that started it |
 | × on a nameplate | Asks first, then ends the session and closes its herdr pane |
 
@@ -138,15 +138,13 @@ Point at a nameplate to see the agent's job description. Point at a person to se
 | Working | Between two steps | Nothing |
 | Ready | Finished, waiting for your next request | Read the answer |
 | On a break | Finished more than 5 minutes ago | Nothing |
-| On standby | The Office Manager has no session | Nothing |
-| Having a coffee, Petting the cat, and so on (light nameplate) | No session, resting | Click to start one |
+| Empty (light nameplate) | No session is open at this desk | Click to start one |
 
 When an agent has needed you for 5 seconds you also get a [desktop notification](#notifications), even with the page closed. The tab title shows how many agents need you, such as `(1) Pixel office`.
 
 ## Who else walks around
 
 - **Someone carrying a paper:** a session moved to another desk, and its new agent picked up the task from the old desk.
-- **People without a task:** they read, get coffee, chat, water the plants or pet the cat, and do something else every minute or so.
 - **Interns:** subagents. They stand next to the desk of the session that started them and leave when done.
 - **A second person at a desk:** another session at the same desk, named for example "Mobile Developer 2" in the chat. The busy one gets the chair.
 
@@ -164,7 +162,7 @@ cd ~/.local/share/pixel-office && npm run tui
 
 This shows the same office in a terminal. Press q to quit. The office has to be running, and your terminal needs truecolor.
 
-The desks fit in a terminal of 178x40 or larger. In a smaller one you see only the faces, or one line per agent. The newest chat message is at the top left. You can only watch here: open, go to and close agents from the page.
+Only desks with a session are shown. When they don't fit you see only the faces, or one line per agent. The newest chat message is at the top left. You can only watch here: open, go to and close agents from the page.
 
 ## Notifications
 
@@ -202,20 +200,22 @@ Elsewhere, run `npm start` in `~/.local/share/pixel-office`.
 
 The service points to one Node version. When you remove that version, update `ExecStart` in `~/.config/systemd/user/pixel-office.service`.
 
-Set `PIXEL_OFFICE_PORT` to use another port, for the office and for Claude Code. Nothing is saved: after a restart everyone rests until their session does something.
+Set `PIXEL_OFFICE_PORT` to use another port, for the office and for Claude Code. Nothing is saved: after a restart, open sessions start at the desk of the folder they were opened in, and move at their next action.
 
 ## Privacy
 
 The office runs on your own computer, and other machines can't reach it. The hook sends the kind of work, the desk, the project's folder name, session and subagent ids, the subagent's type and the herdr pane. Prompts, commands, file names, file contents and tool results never leave the hook.
 
+To see which sessions are open, the office reads the small files Claude Code keeps in `~/.claude/sessions`. It uses the session's id, process, kind, folder, status and time, never its title, and it never opens a conversation.
+
 ## When something looks wrong
 
 | What you see | Why, and what to do |
 |---|---|
-| An agent has no × | It was not started in herdr. Close it in its own terminal |
-| Your session is not there | It was started in a folder without the hooks, or it has done nothing since the office restarted. Start it in the workspace, link the project with `/pixel-office link`, or send it a request |
+| An agent has no × | It was not started in herdr, or it has no hooks or did nothing since the office restarted, so its pane is not known. Close it in its own terminal |
+| A session only shows Thinking or Ready and stays at one desk | It was started in a folder without the hooks. Start it in the workspace, or link the project with `/pixel-office link` |
 | "The office is closed" | The office is not running: `systemctl --user restart pixel-office`, or `npm start` in its folder |
-| Everyone is resting after a restart | Nothing is saved. Sessions come back at their next action |
+| Sessions are at another desk after a restart | Nothing is saved. They move to the right desk at their next action |
 | "Needs you" stays after you approved | It clears when the approved command finishes |
 | An agent looks busy after you interrupted it | Claude Code does not report that. It clears at your next request, or after 15 minutes |
 | A new request starts at the old desk | A session stays at its last desk. Start a new session to begin at the Office Manager |

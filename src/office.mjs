@@ -1,5 +1,5 @@
 import { CAST, EMPTY, PLACES, STATES } from './config.mjs';
-import { TEAM } from './team.mjs';
+import { MANAGER, TEAM } from './team.mjs';
 
 const MAX_MESSAGES = 200;
 const REPEAT_MS = 60_000; // do not repeat a line within this time, even with others in between
@@ -19,6 +19,9 @@ const LINES = {
   error: (on) => `Hit a problem${on}`,
 };
 
+// In an empty office every desk is the same. The manager's is used last.
+const SEATS = [...Object.keys(TEAM), 'hub'];
+
 const isId = (v) => typeof v === 'string' && /^[\w.:@-]{1,128}$/.test(v);
 const isPane = (v) => typeof v === 'string' && /^w\w{1,16}:p\w{1,16}$/.test(v);
 const isName = (v) => typeof v === 'string' && /^\w[\w.-]{0,63}$/.test(v);
@@ -27,7 +30,7 @@ export class Office {
   agents = new Map();
   messages = [];
   #left = new Map();
-  #seats = new Map(); // in an empty office: desk -> project
+  #seats = new Map(); // in an empty office: desk -> session
   #nextId = 1;
 
   constructor({ empty = EMPTY } = {}) {
@@ -44,12 +47,13 @@ export class Office {
     if (e.state !== 'gone' && !STATES.includes(e.state)) return false;
     const intern = isId(e.agent);
     const id = intern ? `${e.session}/${e.agent}` : e.session;
-    let group = typeof e.group === 'string' && Object.hasOwn(CAST, e.group) ? e.group : null;
-    let project = group && isName(e.project) ? e.project : null;
+    const group = typeof e.group === 'string' && Object.hasOwn(CAST, e.group) ? e.group : null;
+    const project = group && isName(e.project) ? e.project : null;
     let agent = this.agents.get(id);
 
     // Hooks run in the background, so events can arrive out of order.
-    if (e.ts < (agent?.ts ?? this.#left.get(id) ?? 0)) return false;
+    // Without an event so far, the time is only that of the session's file.
+    if (e.ts < ((agent?.hooked === false ? 0 : agent?.ts) ?? this.#left.get(id) ?? 0)) return false;
 
     if (e.state === 'gone') {
       this.#left.set(id, e.ts);
@@ -58,15 +62,11 @@ export class Office {
       return true;
     }
 
-    if (this.empty && project) {
-      const desk = this.#seat(project);
-      if (desk) [group, project] = [desk, null]; // the desk carries the project's name
-    }
-
     if (!agent) {
       const boss = intern ? this.agents.get(e.session) : null;
-      const start = boss ?? { group: group ?? 'hub', project };
+      const start = boss ?? (this.empty ? { group: this.#seat(id), project: null } : { group: group ?? 'hub', project });
       agent = { id, boss: intern ? e.session : null, group: start.group, project: start.project, state: 'idle', doing: null, doingAt: 0 };
+      if (this.empty && !intern) agent.folder = isName(e.folder) ? e.folder : project ?? 'Claude';
       agent.name = this.#name(agent, e.type);
       this.agents.set(id, agent);
       if (intern) this.#say(agent, `Here to help ${boss?.name ?? 'out'}`, e.ts);
@@ -78,16 +78,48 @@ export class Office {
     if (e.event === 'UserPromptSubmit' || e.state === 'idle') agent.doing = null;
     else if (e.state !== 'thinking') Object.assign(agent, { doing: e.state, doingAt: e.ts });
     agent.ts = e.ts;
+    agent.hooked = true;
     agent.pane = isPane(e.pane) ? e.pane : null;
     this.#announce(agent, e);
     return true;
+  }
+
+  // Matches the office to the sessions that are really open: also those that started before the
+  // office or without its hooks, and not those that were killed. Hooks know more, so they win.
+  sync(open, now = Date.now()) {
+    let changed = false;
+    const ids = new Set(open.map((s) => s.session));
+    for (const agent of [...this.agents.values()]) {
+      if (!agent.open || ids.has(agent.id)) continue;
+      this.#left.set(agent.id, now);
+      this.#leave(agent, 'Leaving the office');
+      changed = true;
+    }
+    for (const s of open) {
+      const agent = this.agents.get(s.session);
+      if (!agent || (!agent.hooked && (agent.state !== s.state || agent.ts !== s.ts))) {
+        if (!this.apply({ ...s, event: 'Open' })) continue;
+        this.agents.get(s.session).hooked = false;
+        changed = true;
+      }
+      const known = this.agents.get(s.session);
+      known.open = true;
+      // A hook event can come before the file, so the name can come later.
+      if (this.empty && isName(s.folder) && known.folder !== s.folder) {
+        known.folder = s.folder;
+        known.name = this.#name(known);
+        changed = true;
+      }
+    }
+    return changed;
   }
 
   // Tidies up sessions that went quiet without saying so.
   sweep(now = Date.now()) {
     let changed = false;
     for (const agent of [...this.agents.values()]) {
-      if (now - agent.ts > GONE_MS) {
+      if (agent.open && !agent.hooked) continue; // its file says what it does
+      if (!agent.open && now - agent.ts > GONE_MS) {
         this.#left.set(agent.id, agent.ts);
         this.#leave(agent);
         changed = true;
@@ -108,7 +140,7 @@ export class Office {
   async checkWaiting(lastWrite) {
     let changed = false;
     for (const agent of [...this.agents.values()]) {
-      if (agent.boss || agent.state !== 'waiting') continue;
+      if (agent.boss || !agent.hooked || agent.state !== 'waiting') continue;
       const { ts } = agent;
       const wrote = await lastWrite(agent.id);
       if (wrote < ts + ANSWER_MS || agent.state !== 'waiting' || agent.ts !== ts) continue;
@@ -122,26 +154,41 @@ export class Office {
   // Who is in. An empty office only has the people with a session.
   #cast() {
     if (!this.empty) return CAST;
-    const used = new Set([...this.agents.values()].map((a) => a.group));
-    return Object.fromEntries(['hub', ...this.#seats.keys()].filter((g) => used.has(g)).map((g) => [g, this.#who(g)]));
+    return Object.fromEntries([...this.#seats.keys()].map((g) => [g, this.#who(g)]));
   }
 
   #who(group) {
-    const project = this.#seats.get(group);
-    return project ? { role: project, job: `Works on ${project}`, color: TEAM[group].color } : CAST[group];
+    if (!this.empty) return CAST[group];
+    const role = this.agents.get(this.#seats.get(group))?.name ?? 'Claude';
+    return { role, job: 'Claude Code session', color: (TEAM[group] ?? MANAGER).color };
   }
 
-  // The desk of a project in an empty office, or undefined when all are taken.
-  #seat(project) {
-    const used = new Set([...this.agents.values()].map((a) => a.group));
-    for (const group of this.#seats.keys()) if (!used.has(group)) this.#seats.delete(group);
-    for (const [group, name] of this.#seats) if (name === project) return group;
-    const free = Object.keys(TEAM).find((group) => !this.#seats.has(group));
-    if (free) this.#seats.set(free, project);
-    return free;
+  // A desk of its own for a session in an empty office. When all are taken it stands at the last one.
+  #seat(session) {
+    const free = SEATS.find((group) => !this.#seats.has(group));
+    if (free) this.#seats.set(free, session);
+    return free ?? SEATS.at(-1);
+  }
+
+  // Frees the desk of a session, for whoever is still standing.
+  #unseat(session) {
+    for (const [group, id] of this.#seats) if (id === session) this.#seats.delete(group);
+    const seated = new Set(this.#seats.values());
+    const next = [...this.agents.values()].find((a) => !a.boss && !seated.has(a.id));
+    if (!next) return;
+    const group = this.#seat(next.id);
+    for (const a of this.agents.values()) if (a === next || a.boss === next.id) a.group = group;
   }
 
   #move(agent, group, project, e) {
+    if (this.empty) {
+      // A session keeps its desk. The project is what it works on, when that is not its own folder.
+      // Tools without a path report the own folder too, so only a new request goes back to it.
+      if (e.event === 'Open' || !project) return;
+      if (project !== agent.folder) agent.project = project;
+      else if (e.event === 'UserPromptSubmit') agent.project = null;
+      return;
+    }
     if (!group || (group === agent.group && !project)) return;
     if (group !== agent.group) {
       // Every task looks things up in the manager's folders and the notes, so that alone is not a move.
@@ -160,7 +207,7 @@ export class Office {
 
   #name(agent, type) {
     if (agent.boss) return isId(type) ? `Intern (${type})` : 'Intern';
-    const { role } = this.#who(agent.group);
+    const role = this.empty ? agent.folder : this.#who(agent.group).role;
     const taken = new Set([...this.agents.values()].filter((a) => a !== agent).map((a) => a.name));
     let name = role;
     for (let n = 2; taken.has(name); n++) name = `${role} ${n}`;
@@ -181,6 +228,7 @@ export class Office {
     if (text) this.#say(agent, text, Date.now());
     if (agent.boss) return;
     for (const other of [...this.agents.values()]) if (other.boss === agent.id) this.agents.delete(other.id);
+    if (this.empty) this.#unseat(agent.id);
   }
 
   #say(agent, text, ts) {
