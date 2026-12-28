@@ -25,7 +25,8 @@ test('shows characters when there is room, and a list when not', () => {
   assert.doesNotMatch(small, /▀/);
   assert.match(small, /● Mobile Developer +Needs you: demo/);
   assert.match(small, /1 needs you/);
-  assert.doesNotMatch(small, /Designer|Office Manager/); // no session, so nobody there
+  assert.doesNotMatch(small, /Designer|Office Manager/); // no session, so no name
+  assert.match(small, /○ 11 free: [a-z ]+, /);
   assert.match(small, /Mobile Developer {2}I need you on demo/);
 });
 
@@ -39,6 +40,20 @@ test('the grid has full rows and the chat does not repeat names', () => {
   assert.equal(lines.filter((l) => /Office Manager|Designer/.test(l)).length, 2);
   assert.match(lines.find((l) => l.includes('Next line')), /^ +\d\d:\d\d +Mobile Developer +Next line *$/);
   assert.match(lines[lines.findIndex((l) => l.includes('Next line')) + 1], /^ +I need you on demo *$/);
+});
+
+test('free people come after the desks, do different things and are not counted', () => {
+  const o = new Office({ empty: true });
+  o.sync([{ ts, session: 's1', state: 'idle', group: null, project: null, folder: 'shop' }], ts);
+  const lines = plain(render(o.snapshot(), 198, 51, { now: ts }));
+  const names = lines.filter((l) => /Free/.test(l)).join(' ').trim().split(/ {2,}/);
+  assert.deepEqual(names, ['shop', ...Array(11).fill('Free')]);
+  assert.match(lines[0], /1 ready$/);
+  assert.doesNotMatch(lines[0], /working|11|12/);
+  const doing = lines.join('\n').match(/Having a coffee|Reading a book|Scrolling on the phone|Stretching|Enjoying the view|Picking a book|Getting some water|Petting the cat|Watering the plants/g);
+  assert.equal(doing.length, 11);
+  assert.ok(new Set(doing).size >= 6);
+  assert.notEqual(plain(render(o.snapshot(), 198, 51, { now: ts + 60_000 })).join('\n'), lines.join('\n'));
 });
 
 test('people at their desk move, and only then the screen changes', () => {

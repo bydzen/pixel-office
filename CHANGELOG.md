@@ -4,8 +4,9 @@ All notable changes to pixel-office. Format: Keep a Changelog, newest first.
 
 ## [Unreleased]
 ### Changed
+- There is one person per desk again, but only those with an open session sit at one. The others are free: on the sofa, at the coffee machine, by the window, with the cat and so on, never working. The terminal version shows them faded after the desks. When a session is idle, its person has a coffee, reads, stretches or looks at their phone. (2026-12-28)
 - An empty office has one desk per open session instead of one per project, named after the folder it started in and numbered when there are more. There are 12 desks, and sessions no longer gather at an Office Manager. Offices with roles work as before. (2026-12-28)
-- A desk has someone only while a Claude Code session is open there, idle ones included, on the page and in the terminal. Nobody is on standby, and breaks are taken at the desk instead of on the sofa. An empty desk keeps its nameplate on the page, to start a session. (2026-12-28)
+- A desk has someone only while a Claude Code session is open there, idle ones included, on the page and in the terminal. Breaks are taken at the desk instead of on the sofa. An empty desk keeps its nameplate on the page, to start a session. (2026-12-28)
 - Open sessions also show up when they started before the office or in a folder without its hooks, and killed ones leave within seconds. The office reads Claude Code's own list of open sessions for this. (2026-12-28)
 - Install with one `curl` command from pixel-office.sultankautsar.com. The README is shorter, and everything about using the office is in `docs/guide.md`, which the site shows as its docs. (2026-12-28)
 - The team and its folders come from `~/.config/pixel-office/config.json`. Without it, the office has a general team. (2026-12-28)

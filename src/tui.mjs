@@ -1,4 +1,4 @@
-import { DESKS, ITEMS, block, drawHands, rects } from '../public/room.js';
+import { ACTIVITIES, AT_DESK, DESKS, ITEMS, armsOf, block, drawHands, rects } from '../public/room.js';
 import { LOOKS, sprite } from '../public/sprites.js';
 
 // The labels and timings match public/office.js. Change them in both places.
@@ -8,7 +8,9 @@ const STATUS = {
   idle: 'Ready', break: 'On a break', thinking: 'Thinking', working: 'Working', reading: 'Reading files', editing: 'Editing files', running: 'Running a command',
   browsing: 'Searching the web', delegating: 'Briefing an intern', connecting: 'Using an app', waiting: 'Needs you', error: 'Hit a problem',
 };
-const ARMS = { waiting: 'up', thinking: 'chin', idle: 'mug', break: 'mug' };
+const ARMS = { waiting: 'up', thinking: 'chin' };
+const FREE = Object.keys(ACTIVITIES);
+const REST_MS = 60_000;
 export const BEAT_MS = 250; // slower than the page: every beat is work for the terminal too
 
 // Pictures in pixels: someone at their desk, or head and shoulders in a smaller pane.
@@ -67,6 +69,10 @@ const mix = (a, b, part) => a.map((v, i) => Math.round(v * (1 - part) + b[i] * p
 // What someone is doing with their hands at this moment. The same moves as in public/office.js.
 function pose(d, beat) {
   const blink = (beat + d.group.length * 7) % 23 === 0;
+  if (d.activity) {
+    const arms = armsOf(d.activity, beat + d.group.length * 5);
+    return { arms: arms === 'can' ? 'down' : arms, blink }; // a can is only drawn from the side
+  }
   if (ARMS[d.state]) return { arms: ARMS[d.state], blink };
   // The hands take turns: fast while writing, slower while reading or between steps.
   const slow = ['reading', 'working'].includes(d.state);
@@ -74,7 +80,7 @@ function pose(d, beat) {
   return { arms: 'desk', blink, keys: !typing ? null : !slow ? beat % 2 : beat % 12 < 8 ? Math.floor(beat / 2) % 2 : null };
 }
 
-const isOn = (d) => !['idle', 'break'].includes(d.state);
+const isOn = (d) => !d.activity;
 
 // The desk in front of someone, with their screen and their own things on the right.
 function drawDesk(scene, d, { arms, keys }, beat) {
@@ -102,20 +108,21 @@ function drawDesk(scene, d, { arms, keys }, beat) {
 
 // Someone on a tile, at their desk when there is room for it. Two pixels per character:
 // the upper half is the text color, the lower half the background.
+// Free people are faded, and not at a desk.
 const drawn = new Map(); // finished pictures, because the same few moves keep coming back
 function picture(d, beat, atWork) {
   const { keys, ...now } = pose(d, beat);
   // Everything in drawDesk that depends on the beat has to be in the key.
   const lit = atWork && isOn(d) && beat % 5 === 0;
   const sign = !atWork ? 0 : d.state === 'waiting' ? beat % 8 < 6 : d.state === 'thinking' ? Math.floor(beat / 3) % 3 : 0;
-  const key = JSON.stringify([d.group, d.color, d.state, now, keys, atWork, lit, sign]);
+  const key = JSON.stringify([d.group, d.free, d.color, d.state, now, keys, atWork, lit, sign]);
   if (drawn.has(key)) return drawn.get(key);
 
   const w = atWork ? DESK_W : BUST_W;
   const h = atWork ? DESK_H : BUST_H;
   const scene = new Canvas();
   Object.assign(scene, { width: w, height: h });
-  const tile = mix(rgb(TILE), rgb(d.color), 0.22);
+  const tile = d.free ? rgb(TILE) : mix(rgb(TILE), rgb(d.color), 0.22);
   scene.fillStyle = `rgb(${tile.join()})`;
   scene.fillRect(0, 0, w, h);
   const person = sprite(LOOKS[d.group], d.color, now);
@@ -125,12 +132,15 @@ function picture(d, beat, atWork) {
       if (person.pixels[i + 3]) scene.pixels.set(person.pixels.subarray(i, i + 4), (y * w + x) * 4);
     }
   }
-  if (atWork) drawDesk(scene, d, { arms: now.arms, keys }, beat);
+  if (atWork && !d.free) drawDesk(scene, d, { arms: now.arms, keys }, beat);
 
   const at = (x, y) => {
     if ((x === 0 || x === w - 1) && (y === 0 || y === h - 1)) return null; // rounded corners
     const i = (y * w + x) * 4;
-    return scene.pixels.subarray(i, i + 3).join(';');
+    const color = [...scene.pixels.subarray(i, i + 3)];
+    if (!d.free) return color.join(';');
+    const light = color[0] * 0.3 + color[1] * 0.59 + color[2] * 0.11;
+    return mix(mix(color, [light, light, light], 0.65), tile, 0.5).join(';');
   };
   const lines = [];
   const rows = rowsOf(h);
@@ -164,6 +174,14 @@ export function atDesk(agents, group) {
     ?? here.find((a) => !a.boss && a.state !== 'idle') ?? here.find((a) => !a.boss) ?? here[0];
 }
 
+// Everyone does something else, and switches now and then.
+const pastime = (list, turn, now) => list[Math.floor(now / REST_MS + turn * 1.3) % list.length];
+
+function freePerson(group, color, turn, now) {
+  const activity = pastime(FREE, turn, now);
+  return { group, color, free: true, activity, state: 'free', name: 'Free', status: ACTIVITIES[activity].text, tone: GRAY };
+}
+
 function desk(group, { cast, agents }, now) {
   const a = atDesk(agents, group);
   const { role, color } = cast[group];
@@ -171,6 +189,7 @@ function desk(group, { cast, agents }, now) {
   const state = shown(a, now);
   return {
     group, color, state,
+    activity: ['idle', 'break'].includes(state) ? pastime(AT_DESK, Object.keys(DESKS).indexOf(group), now) : null,
     name: role + (more > 0 ? ` +${more}` : ''),
     status: STATUS[state] + (a.project ? `: ${a.project}` : ''),
     tone: state === 'waiting' ? YELLOW : state === 'error' ? RED : ['idle', 'break'].includes(state) ? GRAY : TEXT,
@@ -183,7 +202,7 @@ function card(d, w, beat, atWork) {
   const left = Math.floor((w - width) / 2);
   return [
     ...lines.map((l) => ' '.repeat(left) + l + ' '.repeat(w - width - left)),
-    BOLD + paint(d.color, center(d.name, w - 2)) + '  ',
+    (d.free ? '' : BOLD) + paint(d.free ? GRAY : d.color, center(d.name, w - 2)) + '  ',
     paint(d.tone, center(d.status, w - 2)) + '  ',
     ' '.repeat(w),
   ];
@@ -191,7 +210,7 @@ function card(d, w, beat, atWork) {
 
 function row(d, w) {
   const nameW = Math.min(26, Math.floor(w / 2));
-  return paint(d.color, cell(`● ${d.name}`, nameW)) + paint(d.tone, cut(d.status, w - nameW));
+  return paint(d.free ? GRAY : d.color, cell(`${d.free ? '○' : '●'} ${d.name}`, nameW)) + paint(d.tone, cut(d.status, w - nameW));
 }
 
 // The newest line is at the top left and the oldest at the bottom right, in two columns when there is room.
@@ -261,9 +280,12 @@ export function render(snapshot, w, h, { now = Date.now(), closed = false } = {}
   const rule = paint(LINE, '─'.repeat(inner));
   const lines = [header(snapshot, inner, now, closed), rule];
   if (snapshot) {
-    // Only desks with a session: nobody sits at the others.
-    const desks = Object.keys(snapshot.cast).filter((group) => atDesk(snapshot.agents, group)).map((group) => desk(group, snapshot, now));
-    const grid = layout(desks.length, inner, h);
+    const busy = Object.keys(snapshot.cast).filter((group) => atDesk(snapshot.agents, group)).map((group) => desk(group, snapshot, now));
+    const free = Object.entries(snapshot.people).filter(([group]) => !atDesk(snapshot.agents, group)).map(([group, color], i) => freePerson(group, color, i, now));
+    // The free people only when there is room for them, after the desks.
+    let desks = [...busy, ...free];
+    let grid = layout(desks.length, inner, h);
+    if (!grid && busy.length) grid = layout((desks = busy).length, inner, h);
     if (grid) {
       const { columns, atWork } = grid;
       const beat = Math.floor(now / BEAT_MS);
@@ -274,8 +296,12 @@ export function render(snapshot, w, h, { now = Date.now(), closed = false } = {}
         const group = desks.slice(i, i + columns).map((d) => card(d, cardW, beat, atWork));
         for (let y = 0; y < group[0].length; y++) lines.push(left + group.map((c) => c[y]).join(''));
       }
-    } else lines.push(...desks.map((d) => row(d, inner)));
-    if (desks.length) lines.push(rule);
+    } else {
+      desks = busy;
+      lines.push(...desks.map((d) => row(d, inner)));
+    }
+    if (free.length && desks === busy) lines.push(paint(GRAY, cut(`○ ${free.length} free: ${free.map((d) => d.status.toLowerCase()).join(', ')}`, inner)));
+    lines.push(rule);
     const room = h - lines.length;
     if (room > 0) {
       lines.push(...(snapshot.messages.length ? chat(snapshot.messages, inner, room) : [paint(GRAY, cut('Quiet so far. Start Claude Code in your workspace.', inner))]));

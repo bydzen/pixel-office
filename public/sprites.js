@@ -70,6 +70,7 @@ function drawFront(r, b, look, shirt, pose) {
   const swing = step === 1 ? 1 : step === 3 ? -1 : 0;
   if (['down', 'up', 'mug'].includes(arms)) arm(2, 12, 4 + swing);
   if (arms === 'down') arm(12, 12, 4 - swing);
+  if (arms === 'stretch') { for (const [a, h] of [[1, 0], [12, 14]]) { r(a, 11, 3, 3, dark); b(h, 5, 2, 8, dark); r(h, 3, 2, 2, skin); } }
   if (arms === 'up') { r(12, 11, 3, 3, dark); b(14, 5, 2, 8, dark); r(14, 3, 2, 2, skin); }
 
   // head

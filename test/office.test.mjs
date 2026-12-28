@@ -186,6 +186,7 @@ test('in an empty office every session has its own desk, named after its folder'
   const open = (n, folder) => ({ ts: 1, session: `s${n}`, state: 'idle', group: 'hub', project: null, folder });
   const team = () => Object.values(o.snapshot().cast).map((c) => c.role);
   assert.deepEqual(team(), []);
+  assert.equal(Object.keys(o.snapshot().people).length, 12); // one person per desk, also without a session
   const all = [open(1, 'team-hub'), open(2, 'team-hub'), open(3, 'shop')];
   o.sync(all, 2);
   assert.deepEqual(team(), ['team-hub', 'team-hub 2', 'shop']);

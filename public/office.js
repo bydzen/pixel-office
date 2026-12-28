@@ -1,5 +1,5 @@
 import { LOOKS, canvas, sprite, visitorLook } from './sprites.js';
-import { CORRIDOR, DESKS, DOOR, H, W, background, drawChair, drawCounter, drawDesk, drawEvening, drawHands, drawLive, drawLounge, drawShadow, drawSteam, standing } from './room.js';
+import { ACTIVITIES, AT_DESK, CORRIDOR, DESKS, DOOR, H, SPOTS, W, armsOf, background, drawChair, drawCounter, drawDesk, drawEvening, drawHands, drawLive, drawLounge, drawShadow, drawSteam, standing } from './room.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls ?? '', textContent: text ?? '' });
@@ -10,7 +10,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 const SPEED = 60; // pixels per second
 const HURRY = 130; // with a task waiting
-const REST_MS = [30_000, 90_000]; // how long someone on a break keeps doing the same thing
+const REST_MS = [30_000, 90_000]; // how long someone who is not working keeps doing the same thing
 const BEAT_MS = 180; // everything except walking moves on this beat
 const HOLD_MS = 4000; // tools are often over in an instant, so show the last one a little longer
 const HANDOFF_MS = 2500; // time spent handing over a task
@@ -19,7 +19,6 @@ const STATUS = {
   idle: 'Ready', break: 'On a break', thinking: 'Thinking', working: 'Working', reading: 'Reading files', editing: 'Editing files', running: 'Running a command',
   browsing: 'Searching the web', delegating: 'Briefing an intern', connecting: 'Using an app', waiting: 'Needs you', error: 'Hit a problem',
 };
-const BREAK_ARMS = ['mug', 'book', 'phone'];
 const TOOLS = ['reading', 'editing', 'running', 'browsing', 'delegating', 'connecting'];
 
 // What to show for an agent: between two steps it is still working, not back to square one.
@@ -81,11 +80,13 @@ const seat = (group) => ({ kind: 'desk', x: DESKS[group].x, y: DESKS[group].top 
 // Adds the walk to a place, starting from wherever the current walk ends.
 function goTo(p, to) {
   const from = p.at;
-  const start = p.path.at(-1) ?? [p.x, p.y];
-  const { y } = to;
+  let start = p.path.at(-1) ?? [p.x, p.y];
+  if (from.via) p.path.push(start = [start[0], from.via]);
+  const y = to.via ?? to.y;
   p.path.push(...(from.ax === to.ax
     ? [[from.ax, start[1]], [to.ax, y], [to.x, y]]
     : [[from.ax, start[1]], [from.ax, CORRIDOR], [to.ax, CORRIDOR], [to.ax, y], [to.x, y]]));
+  if (to.via) p.path.push([to.x, to.y]);
   p.at = to;
 }
 
@@ -110,9 +111,9 @@ function handOffs(agents) {
   for (const a of agents) {
     if (a.boss) continue;
     const from = desks.get(a.id);
-    // Whoever comes in for the task picks it up at the old desk.
+    // Whoever was free and takes the task picks it up at the old desk.
     const p = people.get(a.group);
-    if (from && from !== a.group && p?.agent?.id === a.id && p.at === DOOR) {
+    if (from && from !== a.group && p?.agent?.id === a.id && p.at.kind === 'rest') {
       const { x, ax, top } = DESKS[from];
       p.errand = { kind: 'errand', x: x - 32, y: top + 21, ax, dir: 'right', from };
     }
@@ -122,21 +123,13 @@ function handOffs(agents) {
   for (const id of desks.keys()) if (!now.has(id)) desks.delete(id);
 }
 
-function sendOut(p, instant) {
-  if (!p || p.leaving) return;
-  if (instant) { people.delete(p.id); return; }
-  Object.assign(p, { leaving: true, agent: null, errand: null, carry: false });
-  goTo(p, DOOR);
-}
-
 // Adds and removes desks. Only an empty office changes after the first time.
-function roster(newCast, instant) {
+function roster(newCast) {
   cast = newCast;
   for (const [group, { li, role }] of labels) {
     if (cast[group]?.role === role) continue;
     li.remove();
     labels.delete(group);
-    sendOut(people.get(group), instant);
   }
   for (const [group, c] of Object.entries(cast)) {
     if (labels.has(group)) continue;
@@ -156,14 +149,12 @@ function roster(newCast, instant) {
   }
 }
 
-// Puts the busiest session of a group at its desk. Without a session nobody is there.
+// Gives the busiest session of a group to the person of that desk. Without a session that person is free.
 function staffDesk(group, agents, instant) {
   const here = agents.filter((a) => !a.boss && a.group === group);
-  let p = people.get(group);
-  const current = here.find((a) => a.id === p?.agent?.id);
+  const p = people.get(group);
+  const current = here.find((a) => a.id === p.agent?.id);
   const next = [current, ...here].find((a) => a && a.state !== 'idle') ?? current ?? here[0] ?? null;
-  if (!next) { sendOut(p, instant); return null; }
-  if (!p) people.set(group, p = { id: group, group, look: LOOKS[group], path: [], at: DOOR, x: DOOR.x, y: DOOR.y, dir: 'front', since: 0, until: 0 });
   // Two sessions trade places without anyone walking around.
   if (current && next !== current && people.has(next.id)) {
     const guest = people.get(next.id);
@@ -171,24 +162,30 @@ function staffDesk(group, agents, instant) {
     guest.id = current.id;
     people.set(current.id, guest);
   }
-  Object.assign(p, { agent: next, leaving: false, color: cast[group].color });
+  if (Boolean(next) !== Boolean(p.agent)) p.activity = null;
+  p.agent = next;
+  if (!next) Object.assign(p, { errand: null, carry: false });
   if (instant) {
     p.errand = null;
     p.carry = false;
-    p.at = seat(group);
-    Object.assign(p, { x: p.at.x, y: p.at.y, dir: 'front', path: [] });
+    if (next) p.at = seat(group);
+    else rest(p, performance.now());
+    Object.assign(p, { x: p.at.x, y: p.at.y, dir: p.at.dir ?? 'front', path: [] });
   }
   return next;
 }
 
-function update({ cast: newCast, agents, messages }) {
+function update({ people: team, cast: newCast, agents, messages }) {
   // On first load, or in a background tab, everyone is simply already there.
   const instant = !opened || document.hidden;
   opened = true;
-  roster(newCast, instant);
+  roster(newCast);
   staff = agents;
+  for (const [group, color] of Object.entries(team)) {
+    if (!people.has(group)) people.set(group, { id: group, group, look: LOOKS[group], color, agent: null, path: [], at: DOOR, x: DOOR.x, y: DOOR.y, dir: 'front', since: 0, until: 0 });
+  }
   const seated = new Set();
-  for (const group of labels.keys()) seated.add(staffDesk(group, agents, instant)?.id);
+  for (const group of Object.keys(team)) seated.add(staffDesk(group, agents, instant)?.id);
   handOffs(agents);
   const seen = new Set();
   for (const a of agents) {
@@ -245,8 +242,26 @@ function chat(messages) {
   if (atEnd) box.scrollTop = box.scrollHeight;
 }
 
-const onDuty = (p) => Boolean(p.agent && shown(p.agent) !== 'break');
+const onDuty = (p) => Boolean(p.agent && !['idle', 'break'].includes(shown(p.agent)));
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
+const restTime = () => REST_MS[0] + Math.random() * (REST_MS[1] - REST_MS[0]);
+
+// Finds something to do for someone who is not working, and something else after a while.
+// With a session they stay at the desk, without one they are somewhere else.
+function rest(p, now) {
+  if (p.activity && (now < p.until || calm.matches)) return;
+  p.until = now + restTime();
+  const others = [...people.values()].filter((o) => o !== p);
+  if (p.agent) {
+    const rare = AT_DESK.filter((a) => a !== p.activity && !others.some((o) => o.agent && o.activity === a));
+    p.activity = pick(rare.length ? rare : AT_DESK.filter((a) => a !== p.activity));
+    return;
+  }
+  // There are as many spots as people.
+  const spot = pick(SPOTS.filter((s) => s !== p.at.spot && !others.some((o) => o.at.spot === s))) ?? p.at.spot;
+  p.activity = pick(spot.does);
+  if (spot !== p.at.spot) goTo(p, { ...spot, kind: 'rest', spot });
+}
 
 function send(p, now) {
   if (p.guest || p.leaving || p.path.length) return;
@@ -256,16 +271,13 @@ function send(p, now) {
     p.carry = true;
   }
   p.errand = null;
-  if (onDuty(p)) p.arms = null;
-  else if (!p.arms || (now > p.until && !calm.matches)) {
-    p.arms = pick(BREAK_ARMS);
-    p.until = now + REST_MS[0] + Math.random() * (REST_MS[1] - REST_MS[0]);
-  }
-  if (p.at.kind !== 'desk') goTo(p, seat(p.group));
+  if (onDuty(p)) p.activity = null;
+  else rest(p, now);
+  if (p.agent && p.at.kind !== 'desk') goTo(p, seat(p.group));
 }
 
 function walk(p, dt, now) {
-  let left = calm.matches ? Infinity : (!p.guest && onDuty(p) ? HURRY : p.guest ? 100 : SPEED) * dt;
+  let left = calm.matches ? Infinity : (!p.guest && p.agent ? HURRY : p.guest ? 100 : SPEED) * dt;
   while (p.path.length && left > 0) {
     const [tx, ty] = p.path[0];
     const dx = tx - p.x;
@@ -287,12 +299,11 @@ function pose(p, beat) {
   if (p.path.length) return { dir: p.dir, step: 1 + (beat % 4), ...(p.carry && p.dir !== 'back' && { arms: 'paper' }) };
   if (p.at.kind === 'errand') return { dir: 'right' };
   const blink = (beat + p.id.length * 7) % 23 === 0;
-  if (!onDuty(p) && !p.guest) return { arms: p.arms, blink };
+  if (!onDuty(p) && !p.guest) return { dir: p.at.dir, arms: armsOf(p.activity, beat + p.id.length * 5), blink, sit: Boolean(p.at.sofa || p.at.sit) };
   const state = shown(p.agent);
   if (state === 'waiting') return { arms: 'up', blink };
   if (p.guest) return { arms: state === 'reading' ? 'book' : typing(p) ? 'laptop' : 'down', blink };
   if (state === 'thinking') return { arms: 'chin', blink };
-  if (state === 'idle') return { arms: 'mug', blink };
   return { arms: 'desk', blink };
 }
 
@@ -315,11 +326,13 @@ const ICONS = {
   connecting: ['#ffffff', '#7a55b8', [[2, 1, 1, 2], [5, 1, 1, 2], [1, 3, 6, 2], [2, 5, 4, 1], [3, 6, 2, 2]]],
   delegating: ['#ffffff', '#3b8a7c', [[3, 1, 2, 3], [1, 5, 6, 3], [2, 4, 4, 1]]],
 };
+const HEART = [[1, 1, 2, 1], [5, 1, 2, 1], [0, 2, 8, 2], [1, 4, 6, 1], [2, 5, 4, 1], [3, 6, 2, 1]];
 function bubble(p, beat, talking) {
   // Beside the head and below the nameplate of the desk behind.
   const x = Math.round(p.x) + 17;
   const y = Math.round(p.y) - 22;
-  if (p.path.length || (!p.agent && !talking)) return;
+  const happy = p.activity === 'cat' && beat % 40 < 14;
+  if (p.path.length || (!p.agent && !talking && !happy)) return;
   const state = p.agent && shown(p.agent);
   const lift = calm.matches ? 0 : Math.floor(beat / 3) % 2;
   const box = (color) => {
@@ -330,6 +343,10 @@ function bubble(p, beat, talking) {
     box('#ffffff');
     g.fillStyle = '#5a6290';
     g.fillRect(x - 4, y + 2 + lift, 7, 1); g.fillRect(x - 4, y + 4 + lift, 5, 1); g.fillRect(x - 4, y + 6 + lift, 6, 1);
+  } else if (happy) {
+    box('#ffffff');
+    g.fillStyle = '#e0566a';
+    for (const [dx, dy, w, h] of HEART) g.fillRect(x - 4 + dx, y + lift + dy, w, h);
   } else if (ICONS[state]) {
     const [color, ink, parts] = ICONS[state];
     box(color);
@@ -342,13 +359,21 @@ function bubble(p, beat, talking) {
   }
 }
 
-// Who is talking: whoever hands over a task, when they are still at their desk.
-function speakers() {
+// Who is talking: whoever hands over a task, and free people in the same place, in turns with a pause.
+function speakers(now) {
   const talking = new Set();
+  const circles = new Map();
   for (const p of people.values()) {
-    if (p.path.length || p.at.kind !== 'errand') continue;
+    if (p.path.length) continue;
+    if (p.at.area) circles.set(p.at.area, [...circles.get(p.at.area) ?? [], p]);
+    if (p.at.kind !== 'errand') continue;
     const giver = people.get(p.at.from);
     if (giver && !giver.path.length && giver.at.kind === 'desk') talking.add(giver);
+  }
+  let i = 0;
+  for (const circle of circles.values()) {
+    const turn = Math.floor(now / 2500 + i++ * 0.4) % (circle.length + 1);
+    if (circle.length > 1 && circle[turn]) talking.add(circle[turn]);
   }
   return talking;
 }
@@ -378,17 +403,18 @@ function draw(now) {
   }
   for (const p of people.values()) {
     const seated = !p.path.length && p.at.kind === 'desk';
+    const sofa = !p.path.length && p.at.sofa;
     things.push({
-      z: p.y + (p.guest ? 0.5 : 0),
+      z: p.y + (sofa ? 2 : 0) + (p.guest ? 0.5 : 0),
       draw: () => {
-        if (!seated) drawShadow(g, p.x, p.y);
+        if (!seated && !sofa) drawShadow(g, p.x, p.y);
         g.drawImage(sprite(p.look, p.color, pose(p, beat)), Math.round(p.x) - 10, Math.round(p.y) - 28);
       },
     });
   }
   things.sort((a, b) => a.z - b.z).forEach((t) => t.draw());
   if (evening) drawEvening(g);
-  const talking = speakers();
+  const talking = speakers(now);
   for (const p of people.values()) bubble(p, beat, talking.has(p));
 
   view.imageSmoothingEnabled = false;
@@ -414,14 +440,15 @@ function hit(e) {
   const x = e.offsetX * W / e.target.clientWidth;
   const y = e.offsetY * H / e.target.clientHeight;
   const p = [...people.values()].filter((o) => !o.leaving && Math.abs(x - o.x) <= 9 && y <= o.y && y >= o.y - 28).sort((a, b) => b.y - a.y)[0];
-  if (p) return { name: p.agent?.name ?? cast[p.group].role, go: () => (p.agent ? visitAgent(p.agent) : useDesk(p.group)) };
+  if (p?.agent) return { name: p.agent.name, go: () => visitAgent(p.agent) };
+  if (p) return { name: `Free: ${ACTIVITIES[p.activity]?.text ?? 'Taking a walk'}` };
   const group = Object.keys(DESKS).find((k) => Math.abs(x - DESKS[k].x) <= 24 && y >= DESKS[k].top - 8 && y <= DESKS[k].top + 19);
   return group && labels.has(group) ? { name: cast[group].role, go: () => useDesk(group) } : null;
 }
-$('room').onclick = (e) => hit(e)?.go();
+$('room').onclick = (e) => hit(e)?.go?.();
 $('room').onmousemove = (e) => {
   const found = hit(e);
-  e.target.style.cursor = found ? 'pointer' : '';
+  e.target.style.cursor = found?.go ? 'pointer' : '';
   e.target.title = found?.name ?? ''; // people walk around, so say who it is
 };
 
@@ -433,6 +460,8 @@ function loop(now) {
   requestAnimationFrame(loop);
   if (now - last < 45) return; // about 20 frames a second is plenty for pixel art
   const dt = Math.min((now - last) / 1000, 0.2);
+  // Back from a background tab: do not let everyone get up at once.
+  if (now - last > 5000) for (const p of people.values()) p.until = now + restTime();
   last = now;
   for (const p of [...people.values()]) {
     send(p, now);

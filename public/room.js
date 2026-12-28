@@ -24,6 +24,38 @@ export const standing = (group, slot) => {
   const { x, top, ax } = DESKS[group];
   return { kind: 'guest', x: x + (slot % 2 ? -32 : 32), y: Math.min(top + 21 + Math.floor(slot / 2) * 7, H - 2), ax };
 };
+// What people do when they are not working. The page and the terminal version share this.
+export const ACTIVITIES = {
+  coffee: { text: 'Having a coffee', arms: 'mug' },
+  book: { text: 'Reading a book', arms: 'book' },
+  phone: { text: 'Scrolling on the phone', arms: 'phone' },
+  stretch: { text: 'Stretching', arms: 'stretch' },
+  window: { text: 'Enjoying the view' },
+  shelf: { text: 'Picking a book' },
+  water: { text: 'Getting some water', arms: 'mug' },
+  cat: { text: 'Petting the cat' },
+  plant: { text: 'Watering the plants', arms: 'can' },
+};
+// With a session that has nothing to do, at the desk. The others are for people without one.
+export const AT_DESK = ['coffee', 'book', 'phone', 'stretch'];
+// Nobody holds a stretch for long.
+export const armsOf = (activity, beat) => (activity === 'stretch' && beat % 24 > 9 ? 'down' : ACTIVITIES[activity]?.arms);
+
+// Shared places to rest. x, y is where the feet go, ax is the aisle that leads there, and
+// via is the height at which to cross from the aisle when the straight way is blocked.
+// does lists what people do there, see ACTIVITIES. People in one area talk.
+const sofa = (x) => ({ x, y: 206, ax: 184, sofa: true, area: 'sofa', does: ['phone', 'coffee', 'book'] });
+export const SPOTS = [
+  sofa(132), sofa(148), sofa(164),
+  { x: 136, y: 252, ax: 184, area: 'counter', does: ['coffee'] }, { x: 160, y: 252, ax: 184, area: 'counter', does: ['coffee'] },
+  { x: 18, y: 107, ax: 86, dir: 'back', area: 'window', does: ['window'] }, { x: 36, y: 107, ax: 86, dir: 'back', area: 'window', does: ['window'] },
+  { x: 400, y: 107, ax: 372, via: CORRIDOR, dir: 'back', does: ['window'] },
+  { x: 77, y: 107, ax: 86, dir: 'back', does: ['shelf'] },
+  { x: 374, y: 262, ax: 372, does: ['water'] },
+  { x: 416, y: 245, ax: 372, via: 216, sit: true, does: ['cat'] },
+  { x: 197, y: 264, ax: 184, dir: 'right', does: ['plant'] },
+];
+
 export const rects = (g) => (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
 // Lit block: bright top edge, shaded right and bottom.
 export const block = (r) => (x, y, w, h, color) => {

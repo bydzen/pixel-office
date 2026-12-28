@@ -35,10 +35,12 @@ export class Office {
 
   constructor({ empty = EMPTY } = {}) {
     this.empty = empty;
+    // One person per desk, with or without a session: desk -> color.
+    this.people = Object.fromEntries((empty ? SEATS : Object.keys(CAST)).map((g) => [g, (empty ? TEAM[g] ?? MANAGER : CAST[g]).color]));
   }
 
   snapshot() {
-    return { cast: this.#cast(), agents: [...this.agents.values()], messages: this.messages };
+    return { people: this.people, cast: this.#cast(), agents: [...this.agents.values()], messages: this.messages };
   }
 
   // Returns true when something changed.

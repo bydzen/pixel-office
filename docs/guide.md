@@ -15,7 +15,7 @@ This downloads the office to `~/.local/share/pixel-office` and asks how it shoul
 | Choice | What you get |
 |---|---|
 | Ready-made | A full team: an Office Manager and 11 roles, from Frontend Developer to Librarian. Each role has its own folder with a `CLAUDE.md` that tells Claude its job |
-| Empty | Nobody is in and there are no roles. Someone walks in for each Claude Code session you open, and leaves when you close it |
+| Empty | There are no roles. Twelve people hang around, and one takes a desk for each Claude Code session you open |
 | Pick the team | Ready-made, with only the roles you choose |
 
 Your work goes in one separate folder, the workspace: `~/pixel-office-workspace` unless you choose another. Your global Claude Code settings don't change. The folder keeps things apart, but it isn't a security sandbox: Claude can still reach other files when you allow it.
@@ -69,11 +69,11 @@ It removes the service, the hooks, the links and the command. Your workspace and
    ```
 
    A role's folder works too, such as `frontend/`.
-3. The Office Manager comes in and takes the session.
+3. The Office Manager goes to the desk and takes the session.
 4. Ask for what you want, for example "fix the contact form on my shop".
 5. When Claude starts on that project's files, the right agent picks up the task from the Office Manager and carries on at their own desk.
 
-A desk has someone only while a Claude Code session is open there, also when it is idle. Close the session and they leave.
+There is one person per desk. They sit at it only while a Claude Code session is open there. Close the session and they are free again.
 
 In an empty office there is no team. Every open session has its own desk, named after the project folder it was started in, or after the name of its link. A second session in the same folder gets a number, such as `shop 2`. The desk stays the same when Claude works in another project: the status shows that project. There are 12 desks. More sessions stand at the last desk until one is free. A role team can become an empty office: set `"empty": true` in the [config](#change-the-team) and restart the office.
 
@@ -136,8 +136,8 @@ Point at a nameplate to see the agent's job description. Point at a person to se
 | Reading files, Editing files, Running a command, Searching the web, Using an app | Working. The project name follows when it is known | Nothing |
 | Briefing an intern | Starting a subagent | Nothing |
 | Working | Between two steps | Nothing |
-| Ready | Finished, waiting for your next request | Read the answer |
-| On a break | Finished more than 5 minutes ago | Nothing |
+| Ready | Finished, waiting for your next request. They have a coffee, read, stretch or look at their phone | Read the answer |
+| On a break | The same, more than 5 minutes ago | Nothing |
 | Empty (light nameplate) | No session is open at this desk | Click to start one |
 
 When an agent has needed you for 5 seconds you also get a [desktop notification](#notifications), even with the page closed. The tab title shows how many agents need you, such as `(1) Pixel office`.
@@ -145,6 +145,7 @@ When an agent has needed you for 5 seconds you also get a [desktop notification]
 ## Who else walks around
 
 - **Someone carrying a paper:** a session moved to another desk, and its new agent picked up the task from the old desk.
+- **Free people:** they have no session, so they never work. They sit on the sofa, get coffee, look out of the window, chat, water the plants or pet the cat, and do something else every minute or so.
 - **Interns:** subagents. They stand next to the desk of the session that started them and leave when done.
 - **A second person at a desk:** another session at the same desk, named for example "Mobile Developer 2" in the chat. The busy one gets the chair.
 
@@ -162,7 +163,7 @@ cd ~/.local/share/pixel-office && npm run tui
 
 This shows the same office in a terminal. Press q to quit. The office has to be running, and your terminal needs truecolor.
 
-Only desks with a session are shown. When they don't fit you see only the faces, or one line per agent. The newest chat message is at the top left. You can only watch here: open, go to and close agents from the page.
+Desks with a session come first, then the free people, faded and called "Free". When they don't all fit, the free people become one line. In a small terminal you see only the faces, or one line per agent. The newest chat message is at the top left. You can only watch here: open, go to and close agents from the page.
 
 ## Notifications
 
