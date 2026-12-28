@@ -4,6 +4,7 @@ All notable changes to pixel-office. Format: Keep a Changelog, newest first.
 
 ## [Unreleased]
 ### Changed
+- Install with one `curl` command from pixel-office.sultankautsar.com. The README is shorter, and everything about using the office is in `docs/guide.md`, which the site shows as its docs. (2026-12-28)
 - The team and its folders come from `~/.config/pixel-office/config.json`. Without it, the office has a general team. (2026-12-28)
 - The terminal version sends only the characters that changed, and moves 4 times a second instead of 5 to 6, so herdr and the terminal have less to draw. (2026-12-27)
 

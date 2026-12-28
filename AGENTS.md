@@ -56,6 +56,7 @@ Claude Code hooks send each event to a small local server, which streams the off
 | The general team, colors | `src/team.mjs` |
 | Config, port | `src/config.mjs` |
 | Installer, `/pixel-office` command | `install.sh`, `src/setup.mjs` |
+| Docs, also shown at https://pixel-office.sultankautsar.com/docs | `docs/guide.md`. After a change, run `npm run office:sync` in the site repo, `~/workspace/personal/sultan-kautsar/pixel-office` |
 | Hook | `hooks/send.mjs`, `src/event.mjs` |
 | Office state and chat lines | `src/office.mjs` |
 | Open, go to and close agents in herdr | `src/herdr.mjs`, `act()` in `server.mjs` |
