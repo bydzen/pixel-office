@@ -59,7 +59,7 @@ Claude Code hooks send each event to a small local server, which streams the off
 | The general team, colors | `src/team.mjs` |
 | Config, port | `src/config.mjs` |
 | Installer, `/pixel-office` command | `install.sh`, `src/setup.mjs` |
-| Docs, also shown at https://pixel-office.sultankautsar.com/docs | `docs/guide.md`. After a change, run `npm run office:sync` in the site repo, `~/workspace/personal/sultan-kautsar/pixel-office` |
+| Docs, also shown at https://pixel-office.sultankautsar.com/docs | `docs/guide.md`. After a change, run `npm run office:sync` in the site repo, `~/workspace/personal/sultan-kautsar/pixel-office/sultan-kautsar-pixel-office` |
 | Herdr panes and space names | `src/spaces.mjs` |
 | Which sessions are open | `src/sessions.mjs`, `sync()` in `src/office.mjs` |
 | Hook | `hooks/send.mjs`, `src/event.mjs` |
