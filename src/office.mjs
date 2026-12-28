@@ -1,4 +1,5 @@
-import { CAST, STATES } from './config.mjs';
+import { CAST, EMPTY, PLACES, STATES } from './config.mjs';
+import { TEAM } from './team.mjs';
 
 const MAX_MESSAGES = 200;
 const REPEAT_MS = 60_000; // do not repeat a line within this time, even with others in between
@@ -20,16 +21,21 @@ const LINES = {
 
 const isId = (v) => typeof v === 'string' && /^[\w.:@-]{1,128}$/.test(v);
 const isPane = (v) => typeof v === 'string' && /^w\w{1,16}:p\w{1,16}$/.test(v);
-const isSlug = (v) => typeof v === 'string' && /^[a-z0-9-]{1,64}$/.test(v);
+const isName = (v) => typeof v === 'string' && /^\w[\w.-]{0,63}$/.test(v);
 
 export class Office {
   agents = new Map();
   messages = [];
   #left = new Map();
+  #seats = new Map(); // in an empty office: desk -> project
   #nextId = 1;
 
+  constructor({ empty = EMPTY } = {}) {
+    this.empty = empty;
+  }
+
   snapshot() {
-    return { cast: CAST, agents: [...this.agents.values()], messages: this.messages };
+    return { cast: this.#cast(), agents: [...this.agents.values()], messages: this.messages };
   }
 
   // Returns true when something changed.
@@ -38,8 +44,8 @@ export class Office {
     if (e.state !== 'gone' && !STATES.includes(e.state)) return false;
     const intern = isId(e.agent);
     const id = intern ? `${e.session}/${e.agent}` : e.session;
-    const group = typeof e.group === 'string' && Object.hasOwn(CAST, e.group) ? e.group : null;
-    const project = group && isSlug(e.project) ? e.project : null;
+    let group = typeof e.group === 'string' && Object.hasOwn(CAST, e.group) ? e.group : null;
+    let project = group && isName(e.project) ? e.project : null;
     let agent = this.agents.get(id);
 
     // Hooks run in the background, so events can arrive out of order.
@@ -50,6 +56,11 @@ export class Office {
       if (!agent) return false;
       this.#leave(agent, intern ? 'Done, heading out' : 'Leaving the office');
       return true;
+    }
+
+    if (this.empty && project) {
+      const desk = this.#seat(project);
+      if (desk) [group, project] = [desk, null]; // the desk carries the project's name
     }
 
     if (!agent) {
@@ -108,12 +119,34 @@ export class Office {
     return changed;
   }
 
+  // Who is in. An empty office only has the people with a session.
+  #cast() {
+    if (!this.empty) return CAST;
+    const used = new Set([...this.agents.values()].map((a) => a.group));
+    return Object.fromEntries(['hub', ...this.#seats.keys()].filter((g) => used.has(g)).map((g) => [g, this.#who(g)]));
+  }
+
+  #who(group) {
+    const project = this.#seats.get(group);
+    return project ? { role: project, job: `Works on ${project}`, color: TEAM[group].color } : CAST[group];
+  }
+
+  // The desk of a project in an empty office, or undefined when all are taken.
+  #seat(project) {
+    const used = new Set([...this.agents.values()].map((a) => a.group));
+    for (const group of this.#seats.keys()) if (!used.has(group)) this.#seats.delete(group);
+    for (const [group, name] of this.#seats) if (name === project) return group;
+    const free = Object.keys(TEAM).find((group) => !this.#seats.has(group));
+    if (free) this.#seats.set(free, project);
+    return free;
+  }
+
   #move(agent, group, project, e) {
     if (!group || (group === agent.group && !project)) return;
     if (group !== agent.group) {
-      // Every task looks things up in the hub and the vault, so that alone is not a move.
+      // Every task looks things up in the manager's folders and the notes, so that alone is not a move.
       if (group === 'hub') return;
-      if (group === 'personal/memory' && e.state !== 'editing') return;
+      if (PLACES[group]?.quiet && e.state !== 'editing') return;
       const before = { ...agent };
       agent.group = group;
       agent.project = project;
@@ -127,7 +160,7 @@ export class Office {
 
   #name(agent, type) {
     if (agent.boss) return isId(type) ? `Intern (${type})` : 'Intern';
-    const { role } = CAST[agent.group];
+    const { role } = this.#who(agent.group);
     const taken = new Set([...this.agents.values()].filter((a) => a !== agent).map((a) => a.name));
     let name = role;
     for (let n = 2; taken.has(name); n++) name = `${role} ${n}`;
@@ -155,7 +188,9 @@ export class Office {
     if (last?.text === text && agent.state !== 'waiting') return;
     const recent = this.messages.some((m) => m.agent === agent.id && m.text === text && ts - m.ts < REPEAT_MS);
     if (recent) return;
-    this.messages.push({ id: this.#nextId++, ts, agent: agent.id, name: agent.name, group: agent.group, state: agent.state, text });
+    // Kept with the line, because in an empty office the desk can be someone else's later.
+    const { color, job } = this.#who(agent.group);
+    this.messages.push({ id: this.#nextId++, ts, agent: agent.id, name: agent.name, group: agent.group, state: agent.state, text, color, job: agent.boss ? 'Helps out' : job });
     if (this.messages.length > MAX_MESSAGES) this.messages.shift();
   }
 }

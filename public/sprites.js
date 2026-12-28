@@ -1,17 +1,17 @@
 // Characters, drawn from rectangles into small cached canvases.
 export const LOOKS = {
   hub: { skin: '#e9b48a', hair: '#3b2a24', style: 'short', extra: 'tie' },
-  'work/flexypack': { skin: '#c98a5e', hair: '#241c1c', style: 'short', extra: 'cap' },
-  'work/breef-studio': { skin: '#f0c4a0', hair: '#7a3f22', style: 'long', extra: 'headphones' },
-  'work/ops': { skin: '#b5764a', hair: '#1f1a1a', style: 'short', extra: 'hardhat' },
-  'personal/sultan-kautsar': { skin: '#dca377', hair: '#1d1a22', style: 'spiky', extra: 'glasses' },
-  'personal/freelance': { skin: '#f3cba8', hair: '#c9853c', style: 'long' },
-  'personal/apps': { skin: '#a86a42', hair: '#17151c', style: 'spiky' },
-  'personal/tools': { skin: '#e3ab80', hair: '#8a4b2a', style: 'short', extra: 'goggles' },
-  'personal/system': { skin: '#d79b6e', hair: '#5a3a22', style: 'short', extra: 'beard' },
-  'personal/creative': { skin: '#f0c4a0', hair: '#4a2a4a', style: 'long', extra: 'beret' },
-  'personal/career': { skin: '#c98a5e', hair: '#b8bcc8', style: 'short', extra: 'tie' },
-  'personal/memory': { skin: '#e9b48a', hair: '#6b4a8a', style: 'bun', extra: 'glasses' },
+  data: { skin: '#c98a5e', hair: '#241c1c', style: 'short', extra: 'cap' },
+  frontend: { skin: '#f0c4a0', hair: '#7a3f22', style: 'long', extra: 'headphones' },
+  devops: { skin: '#b5764a', hair: '#1f1a1a', style: 'short', extra: 'hardhat' },
+  backend: { skin: '#dca377', hair: '#1d1a22', style: 'spiky', extra: 'glasses' },
+  researcher: { skin: '#f3cba8', hair: '#c9853c', style: 'long' },
+  mobile: { skin: '#a86a42', hair: '#17151c', style: 'spiky' },
+  qa: { skin: '#e3ab80', hair: '#8a4b2a', style: 'short', extra: 'goggles' },
+  security: { skin: '#d79b6e', hair: '#5a3a22', style: 'short', extra: 'beard' },
+  designer: { skin: '#f0c4a0', hair: '#4a2a4a', style: 'long', extra: 'beret' },
+  writer: { skin: '#c98a5e', hair: '#b8bcc8', style: 'short', extra: 'tie' },
+  librarian: { skin: '#e9b48a', hair: '#6b4a8a', style: 'bun', extra: 'glasses' },
 };
 const HAIR = ['#2a2024', '#7a4a2a', '#c9a050', '#8a3a2a', '#40405a'];
 const SKIN = ['#f0c4a0', '#dca377', '#b5764a', '#8f5a38'];

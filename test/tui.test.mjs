@@ -7,7 +7,7 @@ const plain = (lines) => lines.map((l) => l.replace(/\x1b\[[\d;]*m/g, ''));
 const ts = Date.now();
 function office() {
   const o = new Office();
-  o.apply({ ts, session: 's1', event: 'PermissionRequest', state: 'waiting', group: 'personal/apps', project: 'demo' });
+  o.apply({ ts, session: 's1', event: 'PermissionRequest', state: 'waiting', group: 'mobile', project: 'demo' });
   return o.snapshot();
 }
 
@@ -23,9 +23,9 @@ test('shows characters when there is room, and a list when not', () => {
   assert.match(plain(render(office(), 160, 50)).join('\n'), /▀/);
   const small = plain(render(office(), 80, 24)).join('\n');
   assert.doesNotMatch(small, /▀/);
-  assert.match(small, /● App Developer +Needs you: demo/);
+  assert.match(small, /● Mobile Developer +Needs you: demo/);
   assert.match(small, /1 needs you/);
-  assert.match(small, /App Developer {2}I need you on demo/);
+  assert.match(small, /Mobile Developer {2}I need you on demo/);
 });
 
 test('the grid has full rows and the chat does not repeat names', () => {
@@ -34,13 +34,13 @@ test('the grid has full rows and the chat does not repeat names', () => {
   const messages = [m, { ...m, id: 2, text: 'Next line' }];
   const lines = plain(render({ ...o, messages }, 179, 44, { now: ts }));
   assert.equal(lines.filter((l) => /On standby|Designer/.test(l)).length, 2);
-  assert.match(lines.find((l) => l.includes('Next line')), /^ +\d\d:\d\d +App Developer +Next line *$/);
+  assert.match(lines.find((l) => l.includes('Next line')), /^ +\d\d:\d\d +Mobile Developer +Next line *$/);
   assert.match(lines[lines.findIndex((l) => l.includes('Next line')) + 1], /^ +I need you on demo *$/);
 });
 
 test('people at their desk move, and only then the screen changes', () => {
   const o = new Office();
-  o.apply({ ts, session: 's1', event: 'PreToolUse', state: 'editing', group: 'personal/apps', project: 'demo' });
+  o.apply({ ts, session: 's1', event: 'PreToolUse', state: 'editing', group: 'mobile', project: 'demo' });
   const at = (beat, h) => render(o.snapshot(), 179, h, { now: Math.ceil(ts / BEAT_MS) * BEAT_MS + beat * BEAT_MS }).join('\n');
   assert.notEqual(at(0, 44), at(1, 44));
   assert.equal(at(0, 20), at(1, 20));
@@ -81,7 +81,7 @@ test('sending only what changed gives the same screen as sending everything', ()
   const states = ['thinking', 'editing', 'waiting', 'error', 'reading', 'idle'];
   for (let beat = 0; beat < 60; beat++) {
     const now = ts + beat * BEAT_MS;
-    if (beat % 10 === 0) o.apply({ ts: now, session: 's1', event: 'PreToolUse', state: states[beat / 10], group: 'personal/apps', project: beat % 20 ? 'demo' : 'a-longer-name' });
+    if (beat % 10 === 0) o.apply({ ts: now, session: 's1', event: 'PreToolUse', state: states[beat / 10], group: 'mobile', project: beat % 20 ? 'demo' : 'a-longer-name' });
     const lines = render(o.snapshot(), 179, 44, { now, closed: beat === 35 });
     play(screen, patch(before, lines));
     assert.deepEqual(sorted(screen), sorted(play(new Map(), patch([], lines))), `beat ${beat}`);

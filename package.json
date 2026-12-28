@@ -6,6 +6,6 @@
   "scripts": {
     "start": "node server.mjs",
     "tui": "node tui.mjs",
-    "test": "node --test"
+    "test": "PIXEL_OFFICE_CONFIG=test/config.json node --test"
   }
 }

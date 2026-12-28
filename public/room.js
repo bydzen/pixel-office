@@ -11,11 +11,11 @@ const ROWS = [132, 182, 232];
 const spot = (col, row) => ({ x: COLS[col], top: ROWS[row], ax: COLS[col] + 36 });
 
 export const DESKS = {
-  'work/flexypack': spot(0, 0), 'work/breef-studio': spot(0, 1), 'work/ops': spot(0, 2),
+  data: spot(0, 0), frontend: spot(0, 1), devops: spot(0, 2),
   hub: spot(1, 0),
-  'personal/sultan-kautsar': spot(2, 0), 'personal/freelance': spot(3, 0), 'personal/apps': spot(4, 0),
-  'personal/tools': spot(2, 1), 'personal/system': spot(3, 1), 'personal/creative': spot(4, 1),
-  'personal/career': spot(2, 2), 'personal/memory': spot(3, 2),
+  backend: spot(2, 0), researcher: spot(3, 0), mobile: spot(4, 0),
+  qa: spot(2, 1), security: spot(3, 1), designer: spot(4, 1),
+  writer: spot(2, 2), librarian: spot(3, 2),
 };
 // Visitors come in from below, up the aisle between the lobby and the personal wing.
 export const DOOR = { kind: 'door', x: 184, y: H + 30, ax: 184 };
@@ -214,14 +214,14 @@ export const background = (night) => {
 
 export const ITEMS = {
   hub: (r, b) => { b(0, 0, 7, 4, '#d0405a'); r(-1, -1, 9, 2, '#f06a7a'); r(2, 2, 3, 1, '#ffd0d0'); },
-  'work/flexypack': (r, b) => { b(0, -2, 9, 7, '#d09a60'); r(4, -2, 2, 7, '#f0d098'); r(1, 2, 2, 1, '#7a5030'); },
-  'work/breef-studio': (r, b) => { b(0, 0, 5, 5, '#43a6a0'); r(5, 1, 2, 1, '#43a6a0'); r(6, 2, 1, 1, '#43a6a0'); r(5, 3, 2, 1, '#43a6a0'); r(1, 0, 3, 1, '#7a4a30'); },
-  'work/ops': (r, b) => { b(0, -1, 9, 6, '#4a5280'); r(1, 1, 2, 1, '#7fe07a'); r(1, 3, 2, 1, '#ffd45e'); r(5, 1, 3, 1, '#23263e'); r(5, 3, 3, 1, '#23263e'); },
-  'personal/apps': (r, b) => { b(1, -2, 5, 8, '#3a4066'); r(2, -1, 3, 5, '#8ad8ff'); },
-  'personal/tools': (r, b) => { b(0, 1, 9, 4, '#c04a40'); r(3, -1, 3, 1, '#d8dce8'); r(3, 0, 1, 1, '#d8dce8'); r(5, 0, 1, 1, '#d8dce8'); r(4, 2, 2, 1, '#ffd45e'); },
-  'personal/creative': (r) => { r(0, 0, 9, 5, '#e0b880'); r(1, -1, 7, 1, '#f0d0a0'); r(1, 0, 2, 2, '#e04a5a'); r(4, 0, 2, 1, '#4a8ae0'); r(6, 2, 2, 1, '#ffd45e'); r(2, 3, 2, 1, '#50b060'); },
-  'personal/career': (r) => { r(0, 1, 9, 4, '#59627a'); r(1, 0, 7, 4, '#ffffff'); r(2, 1, 5, 1, '#8a90a8'); r(2, 2, 4, 1, '#8a90a8'); },
-  'personal/memory': (r, b) => { b(0, 2, 10, 3, '#5a80cc'); b(1, -1, 8, 3, '#c9604e'); b(0, -4, 8, 3, '#5aa47e'); },
+  data: (r, b) => { b(0, -2, 9, 7, '#d09a60'); r(4, -2, 2, 7, '#f0d098'); r(1, 2, 2, 1, '#7a5030'); },
+  frontend: (r, b) => { b(0, 0, 5, 5, '#43a6a0'); r(5, 1, 2, 1, '#43a6a0'); r(6, 2, 1, 1, '#43a6a0'); r(5, 3, 2, 1, '#43a6a0'); r(1, 0, 3, 1, '#7a4a30'); },
+  devops: (r, b) => { b(0, -1, 9, 6, '#4a5280'); r(1, 1, 2, 1, '#7fe07a'); r(1, 3, 2, 1, '#ffd45e'); r(5, 1, 3, 1, '#23263e'); r(5, 3, 3, 1, '#23263e'); },
+  mobile: (r, b) => { b(1, -2, 5, 8, '#3a4066'); r(2, -1, 3, 5, '#8ad8ff'); },
+  qa: (r, b) => { b(0, 1, 9, 4, '#c04a40'); r(3, -1, 3, 1, '#d8dce8'); r(3, 0, 1, 1, '#d8dce8'); r(5, 0, 1, 1, '#d8dce8'); r(4, 2, 2, 1, '#ffd45e'); },
+  designer: (r) => { r(0, 0, 9, 5, '#e0b880'); r(1, -1, 7, 1, '#f0d0a0'); r(1, 0, 2, 2, '#e04a5a'); r(4, 0, 2, 1, '#4a8ae0'); r(6, 2, 2, 1, '#ffd45e'); r(2, 3, 2, 1, '#50b060'); },
+  writer: (r) => { r(0, 1, 9, 4, '#59627a'); r(1, 0, 7, 4, '#ffffff'); r(2, 1, 5, 1, '#8a90a8'); r(2, 2, 4, 1, '#8a90a8'); },
+  librarian: (r, b) => { b(0, 2, 10, 3, '#5a80cc'); b(1, -1, 8, 3, '#c9604e'); b(0, -4, 8, 3, '#5aa47e'); },
   plant: (r, b) => { r(0, -3, 2, 4, '#56a86a'); r(3, -5, 2, 6, '#7cc87a'); r(5, -3, 2, 4, '#3f8a5a'); b(0, 1, 7, 4, '#59627a'); },
 };
 

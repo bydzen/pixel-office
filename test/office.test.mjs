@@ -12,10 +12,10 @@ const hook = (event, extra = {}) => ({ session_id: 's1', cwd: `${WORKSPACE}/hub`
 test('only safe fields leave the hook', () => {
   const e = toEvent(hook('PreToolUse', {
     tool_name: 'Bash',
-    tool_input: { command: 'cd ~/workspace/personal/tools/moncli && TOKEN=hunter2 make' },
+    tool_input: { command: 'cd ~/workspace/qa/moncli && TOKEN=hunter2 make' },
     prompt: 'hunter2',
   }), 1, yes, { HERDR_PANE_ID: 'w1:p2', TOKEN: 'hunter2' });
-  assert.deepEqual(e, { ts: 1, session: 's1', agent: null, type: null, event: 'PreToolUse', state: 'running', group: 'personal/tools', project: 'moncli', pane: 'w1:p2' });
+  assert.deepEqual(e, { ts: 1, session: 's1', agent: null, type: null, event: 'PreToolUse', state: 'running', group: 'qa', project: 'moncli', pane: 'w1:p2' });
 });
 
 test('hubs, unknown folders and unreal projects are handled', () => {
@@ -23,9 +23,9 @@ test('hubs, unknown folders and unreal projects are handled', () => {
     const { group, project } = toEvent(hook('PreToolUse', { cwd: '/tmp', tool_name: 'Read', tool_input: { file_path } }), 1, exists);
     return [group, project];
   };
-  assert.deepEqual(at(`${WORKSPACE}/work/hub/AGENTS.md`, yes), ['hub', null]);
+  assert.deepEqual(at(`${WORKSPACE}/hub/AGENTS.md`, yes), ['hub', null]);
   assert.deepEqual(at(`${WORKSPACE}/archive/code/x`, yes), [null, null]);
-  assert.deepEqual(at(`${WORKSPACE}/work/ops/nope`, () => false), ['work/ops', null]);
+  assert.deepEqual(at(`${WORKSPACE}/devops/nope`, () => false), ['devops', null]);
   assert.deepEqual(at('/etc/hosts', yes), [null, null]);
 });
 
@@ -34,13 +34,13 @@ test('a session is handed off to the right desk and stays there', () => {
   const send = (ts, state, group, project = null) => o.apply({ ts, session: 's1', event: 'PreToolUse', state, group, project });
   send(1, 'reading', 'hub');
   assert.equal(o.agents.get('s1').name, 'Office Manager');
-  send(2, 'reading', 'personal/memory', 'obsidian');
+  send(2, 'reading', 'librarian', 'obsidian');
   assert.equal(o.agents.get('s1').group, 'hub');
-  send(3, 'editing', 'personal/tools', 'moncli');
-  assert.equal(o.agents.get('s1').name, 'Toolsmith');
-  assert.ok(o.messages.some((m) => m.name === 'Office Manager' && m.text === 'Toolsmith, this one is yours: moncli'));
+  send(3, 'editing', 'qa', 'moncli');
+  assert.equal(o.agents.get('s1').name, 'QA Tester');
+  assert.ok(o.messages.some((m) => m.name === 'Office Manager' && m.text === 'QA Tester, this one is yours: moncli'));
   send(4, 'reading', 'hub');
-  assert.equal(o.agents.get('s1').group, 'personal/tools');
+  assert.equal(o.agents.get('s1').group, 'qa');
 });
 
 test('late events are ignored, also after leaving', () => {
@@ -55,9 +55,9 @@ test('late events are ignored, also after leaving', () => {
 
 test('interns join their boss and leave with them', () => {
   const o = new Office();
-  o.apply({ ts: 1, session: 's1', event: 'x', state: 'thinking', group: 'work/ops' });
+  o.apply({ ts: 1, session: 's1', event: 'x', state: 'thinking', group: 'devops' });
   o.apply({ ts: 2, session: 's1', agent: 'a1', type: 'Explore', event: 'SubagentStart', state: 'thinking', group: null });
-  assert.equal(o.agents.get('s1/a1').group, 'work/ops');
+  assert.equal(o.agents.get('s1/a1').group, 'devops');
   o.apply({ ts: 3, session: 's1', event: 'SessionEnd', state: 'gone' });
   assert.equal(o.agents.size, 0);
 });
@@ -85,13 +85,13 @@ test('the last tool is remembered while thinking', () => {
 });
 
 test('a project beats the vault and the hub in one command', () => {
-  const command = 'cat ~/workspace/hub/AGENTS.md ~/workspace/personal/memory/obsidian/Home.md ~/workspace/work/ops/wp-ops/README.md';
-  assert.equal(toEvent(hook('PreToolUse', { tool_name: 'Bash', tool_input: { command } }), 1, yes).group, 'work/ops');
+  const command = 'cat ~/workspace/hub/AGENTS.md ~/workspace/librarian/obsidian/Home.md ~/workspace/devops/wp-ops/README.md';
+  assert.equal(toEvent(hook('PreToolUse', { tool_name: 'Bash', tool_input: { command } }), 1, yes).group, 'devops');
 });
 
 test('the same line is not said twice in a row, except when waiting', () => {
   const o = new Office();
-  const send = (min, state) => o.apply({ ts: min * 60_000 + 1, session: 's1', event: 'PreToolUse', state, group: 'work/ops' });
+  const send = (min, state) => o.apply({ ts: min * 60_000 + 1, session: 's1', event: 'PreToolUse', state, group: 'devops' });
   send(0, 'running'); send(5, 'running');
   assert.equal(o.messages.length, 1);
   send(6, 'waiting'); send(9, 'waiting');
@@ -100,7 +100,7 @@ test('the same line is not said twice in a row, except when waiting', () => {
 
 test('a quiet intern leaves, its boss stays', () => {
   const o = new Office();
-  o.apply({ ts: 1, session: 's1', event: 'x', state: 'idle', group: 'work/ops' });
+  o.apply({ ts: 1, session: 's1', event: 'x', state: 'idle', group: 'devops' });
   o.apply({ ts: 2, session: 's1', agent: 'a1', event: 'SubagentStart', state: 'thinking' });
   o.sweep(16 * 60_000);
   assert.deepEqual([...o.agents.keys()], ['s1']);
@@ -117,18 +117,18 @@ test('a cancelled question stops the waiting, an open one does not', async () =>
 test('one notification per question, only when it stays open, closed when answered', async () => {
   const log = [];
   const n = new Notifier({ show: async (title, body) => { log.push(`${title}: ${body}`); return '7'; }, close: async (id) => log.push(`close ${id}`) });
-  const agent = { id: 's1', name: 'Toolsmith', project: 'moncli', state: 'waiting' };
+  const agent = { id: 's1', name: 'QA Tester', project: 'moncli', state: 'waiting' };
   await n.check([agent], 0);
   await n.check([{ ...agent, state: 'thinking' }], 2000);
   assert.deepEqual(log, []);
   for (const at of [4000, 9000, 11000]) await n.check([agent], at);
   await n.check([], 13000);
-  assert.deepEqual(log, ['Toolsmith needs you: moncli', 'close 7']);
+  assert.deepEqual(log, ['QA Tester needs you: moncli', 'close 7']);
 });
 
 test('the last tool and its time are kept between steps, until the turn ends', () => {
   const o = new Office();
-  const send = (ts, event, state) => { o.apply({ ts, session: 's1', event, state, group: 'work/ops' }); return o.agents.get('s1'); };
+  const send = (ts, event, state) => { o.apply({ ts, session: 's1', event, state, group: 'devops' }); return o.agents.get('s1'); };
   send(1, 'PreToolUse', 'running');
   const { doing, doingAt } = send(2, 'PostToolUse', 'thinking');
   assert.deepEqual([doing, doingAt], ['running', 1]);
@@ -136,8 +136,8 @@ test('the last tool and its time are kept between steps, until the turn ends', (
 });
 
 test('a session opened from a desk starts there, and only then', () => {
-  const env = { PIXEL_OFFICE_DESK: 'personal/tools' };
-  assert.equal(toEvent(hook('SessionStart'), 1, yes, env).group, 'personal/tools');
+  const env = { PIXEL_OFFICE_DESK: 'qa' };
+  assert.equal(toEvent(hook('SessionStart'), 1, yes, env).group, 'qa');
   assert.equal(toEvent(hook('UserPromptSubmit'), 1, yes, env).group, 'hub');
   assert.equal(toEvent(hook('SessionStart'), 1, yes, { PIXEL_OFFICE_DESK: 'nope' }).group, 'hub');
 });
@@ -165,7 +165,7 @@ const fakeHerdr = ({ agent = 'claude', fail = false } = {}) => {
 
 test('opening goes to the new agent, and a failed start leaves no tab behind', async () => {
   const good = fakeHerdr();
-  await openAgent('personal/tools', good.run);
+  await openAgent('qa', good.run);
   assert.deepEqual(good.log, ['tab create', 'agent start', 'agent focus']);
   const bad = fakeHerdr({ agent: null, fail: true });
   await assert.rejects(openAgent('hub', bad.run));
@@ -176,4 +176,28 @@ test('a pane without Claude Code is never closed', async () => {
   const h = fakeHerdr({ agent: 'codex' });
   assert.equal(await closeAgent('w1:p9', h.run), false);
   assert.deepEqual(h.log, ['agent get']);
+});
+
+test('an empty office fills with projects, and their desks are free again afterwards', () => {
+  const o = new Office({ empty: true });
+  const send = (session, ts, state, project) => o.apply({ ts, session, event: 'PreToolUse', state, group: 'hub', project });
+  const team = () => Object.values(o.snapshot().cast).map((c) => c.role);
+  assert.deepEqual(team(), []);
+  send('s1', 1, 'reading');
+  assert.deepEqual(team(), ['Office Manager']);
+  send('s1', 2, 'reading', 'shop');
+  assert.deepEqual(team(), ['shop']);
+  send('s2', 3, 'reading', 'blog');
+  send('s3', 4, 'reading', 'shop');
+  assert.deepEqual(team(), ['shop', 'blog']);
+  for (const s of ['s1', 's3']) send(s, 5, 'gone');
+  assert.deepEqual(team(), ['blog']);
+  for (let i = 0; i < 12; i++) send(`t${i}`, 6, 'reading', `p${i}`);
+  assert.equal(team().length, 12); // all desks taken: the rest stay with the manager
+  assert.equal(o.agents.get('t11').project, 'p11');
+});
+
+test('a linked project belongs to its desk', () => {
+  const { group, project } = toEvent(hook('PreToolUse', { tool_name: 'Bash', tool_input: { command: 'cd ~/code/shop/src && make' } }), 1, yes);
+  assert.deepEqual([group, project], ['frontend', 'shop']);
 });

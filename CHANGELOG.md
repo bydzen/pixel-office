@@ -4,6 +4,7 @@ All notable changes to pixel-office. Format: Keep a Changelog, newest first.
 
 ## [Unreleased]
 ### Changed
+- The team and its folders come from `~/.config/pixel-office/config.json`. Without it, the office has a general team. (2026-12-28)
 - The terminal version sends only the characters that changed, and moves 4 times a second instead of 5 to 6, so herdr and the terminal have less to draw. (2026-12-27)
 
 ### Fixed
@@ -20,6 +21,8 @@ All notable changes to pixel-office. Format: Keep a Changelog, newest first.
 - The chat no longer repeats the same line from the same agent. (2026-12-27)
 
 ### Added
+- `install.sh` for other people: a ready-made office, an empty one that fills with the projects you open, or a team you pick, in a workspace folder of its own. `--uninstall` undoes it. (2026-12-28)
+- `/pixel-office link` in Claude Code adds a project you already have. (2026-12-28)
 - The office also opens at `http://pixel-office.localhost:4777`. `localhost:4777` still works. (2026-12-28)
 - Animated screenshot of the terminal version in the README, with made-up projects. (2026-12-27)
 - Terminal version, `npm run tui`: the characters working at their desks, their states and the group chat in a herdr pane or any truecolor terminal. View only. (2026-12-27)

@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
-import { CAST, WORKSPACE } from './config.mjs';
+import { homedir } from 'node:os';
+import { CAST, PLACES } from './config.mjs';
 
 // Runs one herdr command and resolves to its result. No shell is involved.
 const herdr = (...args) => new Promise((done, fail) => {
@@ -13,11 +14,11 @@ const hasClaude = (pane, run) => run('agent', 'get', pane).then((r) => r?.agent?
 
 // Starts Claude Code for a group in a new herdr tab, then goes there.
 export async function openAgent(group, run = herdr) {
-  // Sessions only show up in the office when they start in a hub.
-  const cwd = group === 'hub' ? `${WORKSPACE}/hub` : `${WORKSPACE}/${group.split('/')[0]}/hub`;
+  // Sessions only show up in the office when they start in a folder with its hooks.
+  const { start: cwd, folder } = PLACES[group];
   const label = CAST[group].role.toLowerCase().replaceAll(' ', '-');
   const { root_pane: { pane_id: pane } } = await run('tab', 'create', '--cwd', cwd, '--label', label, '--env', `PIXEL_OFFICE_DESK=${group}`, '--no-focus');
-  const about = group === 'hub' ? [] : ['--', '--append-system-prompt', `The user opened this session for work in ~/workspace/${group}. Ask which project when it is unclear.`];
+  const about = group === 'hub' ? [] : ['--', '--append-system-prompt', `The user opened this session for work in ${folder.replace(homedir(), '~')}. Ask which project when it is unclear.`];
   try {
     await run('agent', 'start', `office-${Date.now().toString(36)}`, '--kind', 'claude', '--pane', pane, ...about);
   } catch (err) {

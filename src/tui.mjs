@@ -210,7 +210,7 @@ function row(d, w) {
 }
 
 // The newest line is at the top left and the oldest at the bottom right, in two columns when there is room.
-function chat(messages, cast, w, h) {
+function chat(messages, w, h) {
   const columns = w >= CHAT_W * 2 + CHAT_GAP ? 2 : 1;
   const columnW = Math.floor((w - CHAT_GAP * (columns - 1)) / columns);
   const recent = messages.slice(-h * columns).reverse();
@@ -225,7 +225,7 @@ function chat(messages, cast, w, h) {
     // The time and name are left out when they are the same as on the line above.
     const sameName = m.agent === last.agent && m.name === last.name;
     const line = paint(GRAY, sameName && time === last.time ? ' '.repeat(5) : time) + '  '
-      + paint(cast[m.group].color, cell(sameName ? '' : m.name, nameW)) + '  '
+      + paint(m.color, cell(sameName ? '' : m.name, nameW)) + '  '
       + paint(m.state === 'waiting' ? YELLOW : m.state === 'error' ? RED : TEXT, i < h && columns > 1 ? cell(m.text, textW) : cut(m.text, textW));
     last = { agent: m.agent, name: m.name, time };
     if (i < h) lines.push(line);
@@ -256,13 +256,15 @@ function header(snapshot, w, now, closed) {
 }
 
 // The biggest pictures that leave room for the chat, or null when none do.
-// Only full rows, so the grid is never lopsided.
+// Full rows when possible, so the grid is not lopsided.
 function layout(count, w, h) {
   for (const atWork of [true, false]) {
     let columns = Math.min(count, Math.floor(w / ((atWork ? DESK_W : BUST_W) + GAP)));
-    while (columns > 1 && count % columns) columns--;
+    let even = columns;
+    while (even > 1 && count % even) even--;
+    if (even > 1) columns = even;
     const cardH = rowsOf(atWork ? DESK_H : BUST_H).length / 2 + LABEL_H;
-    if (columns && 4 + (count / columns) * cardH + MIN_CHAT <= h) return { columns, atWork }; // 4: title, lines and gap
+    if (columns && 4 + Math.ceil(count / columns) * cardH + MIN_CHAT <= h) return { columns, atWork }; // 4: title, lines and gap
   }
   return null;
 }
@@ -290,7 +292,7 @@ export function render(snapshot, w, h, { now = Date.now(), closed = false } = {}
     lines.push(rule);
     const room = h - lines.length;
     if (room > 0) {
-      lines.push(...(snapshot.messages.length ? chat(snapshot.messages, snapshot.cast, inner, room) : [paint(GRAY, cut('Quiet so far. Send a prompt from one of the hubs.', inner))]));
+      lines.push(...(snapshot.messages.length ? chat(snapshot.messages, inner, room) : [paint(GRAY, cut('Quiet so far. Start Claude Code in your workspace.', inner))]));
     }
   }
   while (lines.length < h) lines.push('');

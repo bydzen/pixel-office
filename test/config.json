@@ -1,0 +1,49 @@
+{
+  "workspace": "~/workspace",
+  "manager": [
+    "~/workspace/hub"
+  ],
+  "desks": {
+    "frontend": {
+      "folder": "~/workspace/frontend"
+    },
+    "backend": {
+      "folder": "~/workspace/backend"
+    },
+    "mobile": {
+      "folder": "~/workspace/mobile"
+    },
+    "devops": {
+      "folder": "~/workspace/devops"
+    },
+    "qa": {
+      "folder": "~/workspace/qa"
+    },
+    "security": {
+      "folder": "~/workspace/security"
+    },
+    "data": {
+      "folder": "~/workspace/data"
+    },
+    "designer": {
+      "folder": "~/workspace/designer"
+    },
+    "writer": {
+      "folder": "~/workspace/writer"
+    },
+    "researcher": {
+      "folder": "~/workspace/researcher"
+    },
+    "librarian": {
+      "folder": "~/workspace/librarian",
+      "quiet": true
+    }
+  },
+  "links": [
+    {
+      "folder": "~/code/shop",
+      "name": "shop",
+      "desk": "frontend"
+    }
+  ]
+}

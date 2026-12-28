@@ -43,6 +43,7 @@ function shown(a) {
 }
 
 let cast = {};
+let opened = false; // the first snapshot is in
 const people = new Map(); // id -> person
 const labels = new Map(); // group -> label elements
 let staff = []; // the agents in the last snapshot
@@ -125,7 +126,8 @@ function handOffs(agents) {
     const from = desks.get(a.id);
     // Whoever gets the task picks it up, unless they are busy at their desk already.
     const p = people.get(a.group);
-    if (from && from !== a.group && p && !onDuty(p) && !document.hidden) {
+    const giver = people.get(from);
+    if (giver && !giver.leaving && from !== a.group && p && !onDuty(p) && !document.hidden) {
       const { x, ax, top } = DESKS[from];
       p.errand = { kind: 'errand', x: x - 32, y: top + 21, ax, dir: 'right', from };
     }
@@ -135,9 +137,20 @@ function handOffs(agents) {
   for (const id of desks.keys()) if (!now.has(id)) desks.delete(id);
 }
 
-function setup(newCast) {
+// Adds who is new and sends out who left. Only an empty office changes after the first time.
+function roster(newCast, instant) {
   cast = newCast;
+  for (const [group, { li, role }] of labels) {
+    if (cast[group]?.role === role) continue;
+    li.remove();
+    labels.delete(group);
+    const p = people.get(group);
+    if (instant) { people.delete(group); continue; }
+    Object.assign(p, { leaving: true, agent: null, errand: null, carry: false });
+    goTo(p, DOOR);
+  }
   for (const [group, c] of Object.entries(cast)) {
+    if (labels.has(group)) continue;
     const li = el('li');
     li.style.cssText = `--c:${c.color};--x:${DESKS[group].x};--y:${DESKS[group].top + 19}`;
     const status = el('span', 'status');
@@ -150,9 +163,11 @@ function setup(newCast) {
     close.onclick = () => askClose(group);
     li.append(go, close);
     $('desks').append(li);
-    labels.set(group, { li, status, go, close });
-    // The whole team is always in, with or without a session.
-    people.set(group, { id: group, group, look: LOOKS[group], color: c.color, agent: null, at: seat(group), path: [], x: seat(group).x, y: seat(group).y, dir: 'front', since: 0, until: 0 });
+    labels.set(group, { role: c.role, li, status, go, close });
+    // A fixed team is always in, with or without a session. In an empty office people come in by the door.
+    const from = instant ? seat(group) : DOOR;
+    people.set(group, { id: group, group, look: LOOKS[group], color: c.color, agent: null, at: from, path: [], x: from.x, y: from.y, dir: 'front', since: 0, until: 0 });
+    if (!instant) goTo(people.get(group), seat(group));
   }
 }
 
@@ -182,8 +197,9 @@ function staffDesk(group, agents, instant) {
 
 function update({ cast: newCast, agents, messages }) {
   // On first load, or in a background tab, everyone is simply already there.
-  const instant = !labels.size || document.hidden;
-  if (!labels.size) setup(newCast);
+  const instant = !opened || document.hidden;
+  opened = true;
+  roster(newCast, instant);
   staff = agents;
   handOffs(agents);
   const seated = new Set();
@@ -235,13 +251,12 @@ function chat(messages) {
   const atEnd = chatAtEnd();
   box.replaceChildren(...messages.map((m) => {
     const li = el('li', m.state);
-    li.style.setProperty('--c', cast[m.group].color);
+    li.style.setProperty('--c', m.color);
     const time = el('time', '', new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-    const intern = m.name.startsWith('Intern');
-    li.append(time, el('span', 'name', m.name), el('span', 'text', m.text), el('span', 'job', intern ? 'Helps out' : cast[m.group].job));
+    li.append(time, el('span', 'name', m.name), el('span', 'text', m.text), el('span', 'job', m.job));
     return li;
   }));
-  if (!messages.length) box.append(el('li', 'empty', 'Quiet night so far. Send a prompt from one of the hubs.'));
+  if (!messages.length) box.append(el('li', 'empty', 'Quiet night so far. Start Claude Code in your workspace.'));
   if (atEnd) box.scrollTop = box.scrollHeight;
 }
 
@@ -279,7 +294,7 @@ function rest(p, now) {
 }
 
 function send(p, now) {
-  if (p.guest || p.path.length) return;
+  if (p.guest || p.leaving || p.path.length) return;
   if (p.errand && p.agent && p.agent.state !== 'waiting') {
     if (p.at !== p.errand) return goTo(p, p.errand);
     if (now - p.since < HANDOFF_MS) return;
@@ -386,7 +401,7 @@ function speakers(now) {
   for (const p of here) {
     if (p.at.kind === 'errand') {
       const giver = people.get(p.at.from);
-      talking.add(!giver.path.length && giver.at.kind === 'desk' ? giver : p);
+      talking.add(giver && !giver.path.length && giver.at.kind === 'desk' ? giver : p);
     }
     if (p.at.area) join(p.at.area, p);
     if (p.at.host && hasTime(people.get(p.at.host))) { join(p.at.host, people.get(p.at.host)); join(p.at.host, p); }

@@ -1,6 +1,6 @@
 # pixel-office
 
-Live office view of Claude Code agents: one character per workspace group, with a group chat of what each is doing. Runs locally
+Live office view of Claude Code agents: one character per role or project, with a group chat of what each is doing. Runs locally
 
 ![The office by day, with agents at work and others resting](assets/day.png)
 
@@ -10,25 +10,75 @@ Live office view of Claude Code agents: one character per workspace group, with 
 
 `active` since 2026-12-26.
 
+## Install
+
+Needs Node 20 or newer and Claude Code. It has no other dependencies and never asks for sudo.
+
+```bash
+git clone https://github.com/bydzen/pixel-office.git
+cd pixel-office
+./install.sh
+```
+
+It asks how the office should start:
+
+| Choice | What you get |
+|---|---|
+| Ready-made | A full team: an Office Manager and 11 roles, from Frontend Developer to Librarian. Each role has its own folder with a `CLAUDE.md` that tells Claude its job |
+| Empty | Nobody is in. Someone walks in for each project you open, and leaves when you close it |
+| Pick the team | Ready-made, with only the roles you choose |
+
+Everything goes in one separate folder, `~/pixel-office-workspace` unless you choose another. Your global Claude Code settings are not changed. The folder keeps things apart, but it is not a security sandbox: Claude can still reach other files when you allow it.
+
+Then open http://pixel-office.localhost:4777 and start working:
+
+```bash
+cd ~/pixel-office-workspace && claude
+```
+
+To install without questions, see `./install.sh --help`. For example `./install.sh --yes --mode empty`.
+
+### Link a project you already have
+
+Start Claude Code in the project and type:
+
+```
+/pixel-office link
+```
+
+Claude picks the desk that fits. The project stays where it is: the workspace gets a link to it, and the project gets the office's hooks in `.claude/settings.local.json`, which you should not commit. Start a new session afterwards. `/pixel-office unlink` undoes it, and `/pixel-office status` lists what is linked.
+
+### Limits
+
+- Starting at login needs Linux with systemd. Elsewhere, start it with `npm start`.
+- Opening, going to and closing agents from the page needs [herdr](docs/guide.md#open-go-to-and-close-agents). Without it, the page only shows them.
+
+### Uninstall
+
+```bash
+./install.sh --uninstall
+```
+
+It removes the service, the hooks, the links and the command. Your workspace and projects stay.
+
 ## Run it
 
 ```bash
-npm start    # then open http://pixel-office.localhost:4777
-```
-
-On this machine it already starts at login, as the systemd user service `~/.config/systemd/user/pixel-office.service`:
-
-```bash
 systemctl --user status pixel-office
-systemctl --user restart pixel-office         # after changing server.mjs or src/
+systemctl --user restart pixel-office         # after changing the config, server.mjs or src/
 systemctl --user disable --now pixel-office   # turn it off
+npm start                                     # by hand, without the service
 ```
 
-The service points to one nvm Node version. Update `ExecStart` when that version is removed.
+The service points to one Node version. Update `ExecStart` in `~/.config/systemd/user/pixel-office.service` when that version is removed.
 
-Needs Node 20 or newer and has no dependencies. Set `PIXEL_OFFICE_PORT` to use another port, for the server and for Claude Code.
+Set `PIXEL_OFFICE_PORT` to use another port, for the server and for Claude Code.
 
-Only Claude Code sessions started in one of the three hubs (`~/workspace/hub`, `~/workspace/work/hub`, `~/workspace/personal/hub`) show up. Nothing is saved: after a restart everyone rests until their session does something.
+Nothing is saved: after a restart everyone rests until their session does something.
+
+## Change the team
+
+Edit `~/.config/pixel-office/config.json`, then restart the service. Each desk can have its own `role`, `job`, `color`, `folder` and `start` (the folder a new session starts in, which needs the hooks). `quiet` is for a folder that every task reads, such as notes: only editing in it counts as work there. The desk names are fixed, see `src/team.mjs`.
 
 ## In the terminal
 
