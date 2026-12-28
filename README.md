@@ -1,10 +1,16 @@
 # pixel-office
 
-Live office view of Claude Code agents: one character per role or project, with a group chat of what each is doing. Runs locally
+Watch your Claude Code agents work in a tiny pixel office. Each one has a desk, a job and a group chat, and puts a hand up when it needs you.
 
-![The office by day, with agents at work and others resting](assets/day.png)
+**In your browser**
 
-![The office in the evening](assets/evening.png)
+![The office in a browser: agents type at their desks, hand over tasks and take breaks, and the wall screen shows the group chat](assets/office.webp)
+
+**In your terminal**
+
+![The office in a terminal: people typing at their desks, one with a hand up, and the chat below](assets/terminal.webp)
+
+It runs on your own computer. Your prompts, commands, file names and file contents never reach the office.
 
 ## Status
 
@@ -80,9 +86,13 @@ Nothing is saved: after a restart everyone rests until their session does someth
 
 Edit `~/.config/pixel-office/config.json`, then restart the service. Each desk can have its own `role`, `job`, `color`, `folder` and `start` (the folder a new session starts in, which needs the hooks). `quiet` is for a folder that every task reads, such as notes: only editing in it counts as work there. The desk names are fixed, see `src/team.mjs`.
 
-## In the terminal
+## In the evening
 
-![The office in a terminal: people typing at their desks, one with a hand up, and the chat below](assets/terminal.png)
+After six the lights go down.
+
+![The office in the evening](assets/evening.png)
+
+## In the terminal
 
 ```bash
 npm run tui    # q to quit
