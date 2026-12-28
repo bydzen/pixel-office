@@ -37,9 +37,9 @@ function broadcast() {
 
 // Matches the office to the open sessions. Resolves to true when something changed.
 async function sync() {
-  const open = openSessions();
-  await spaces.refresh(open);
-  return office.sync(spaces.addTo(open));
+  await spaces.refresh(openSessions());
+  // Read again: a session can start or end while herdr answers.
+  return office.sync(spaces.addTo(openSessions()));
 }
 
 async function readJson(req) {

@@ -15,6 +15,7 @@ All notable changes to pixel-office. Format: Keep a Changelog, newest first.
 - The terminal version sends only the characters that changed, and moves 4 times a second instead of 5 to 6, so herdr and the terminal have less to draw. (2026-12-27)
 
 ### Fixed
+- A session that starts while the office is asking herdr for the spaces no longer disappears until its next action. (2026-12-28)
 - People walking past the chat screen no longer have their heads cut off. (2026-12-27)
 - Agents work at their desk, with their hands on the keyboard. They no longer stand at the server rack or bookshelf while running commands or reading. (2026-12-27)
 - A desk without a session is empty, instead of showing someone asleep. Characters come in when a session starts and leave when it ends. (2026-12-27)
