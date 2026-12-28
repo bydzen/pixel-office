@@ -21,6 +21,7 @@ All notable changes to pixel-office. Format: Keep a Changelog, newest first.
 - The chat no longer repeats the same line from the same agent. (2026-12-27)
 
 ### Added
+- MIT license. (2026-12-28)
 - `install.sh` for other people: a ready-made office, an empty one that fills with the projects you open, or a team you pick, in a workspace folder of its own. `--uninstall` undoes it. (2026-12-28)
 - `/pixel-office link` in Claude Code adds a project you already have. (2026-12-28)
 - The office also opens at `http://pixel-office.localhost:4777`. `localhost:4777` still works. (2026-12-28)
