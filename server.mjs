@@ -16,7 +16,7 @@ const files = {
   '/room.js': ['room.js', 'text/javascript'],
   '/sprites.js': ['sprites.js', 'text/javascript'],
 };
-const allowedHosts = [`${HOST}:${PORT}`, `localhost:${PORT}`];
+const allowedHosts = [`${HOST}:${PORT}`, `localhost:${PORT}`, `pixel-office.localhost:${PORT}`, 'pixel-office.localhost'];
 
 const opening = new Set(); // groups with an agent on its way
 
@@ -111,4 +111,4 @@ server.on('error', (err) => {
   console.error(err.code === 'EADDRINUSE' ? `Port ${PORT} is in use. Is the office already open?` : err.message);
   process.exit(1);
 });
-server.listen(PORT, HOST, () => console.log(`Pixel office is open: http://localhost:${PORT}`));
+server.listen(PORT, HOST, () => console.log(`Pixel office is open: http://pixel-office.localhost:${PORT}`));

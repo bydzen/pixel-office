@@ -1,0 +1,8 @@
+[Unit]
+Description=Forward port 80 to the pixel office on port 4777
+Requires=pixel-office-web.socket
+After=pixel-office-web.socket
+
+[Service]
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd 127.0.0.1:4777
+DynamicUser=yes

@@ -13,7 +13,7 @@ Live office view of Claude Code agents: one character per workspace group, with 
 ## Run it
 
 ```bash
-npm start    # then open http://localhost:4777
+npm start    # then open http://pixel-office.localhost:4777
 ```
 
 On this machine it already starts at login, as the systemd user service `~/.config/systemd/user/pixel-office.service`:
@@ -25,6 +25,16 @@ systemctl --user disable --now pixel-office   # turn it off
 ```
 
 The service points to one nvm Node version. Update `ExecStart` when that version is removed.
+
+To open it without the port, at http://pixel-office.localhost, install the port 80 forwarder once:
+
+```bash
+sudo cp system/pixel-office-web.* /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now pixel-office-web.socket
+```
+
+To undo it: `sudo systemctl disable --now pixel-office-web.socket pixel-office-web.service`, then delete the two files from `/etc/systemd/system/`.
 
 Needs Node 20 or newer and has no dependencies. Set `PIXEL_OFFICE_PORT` to use another port, for the server and for Claude Code.
 

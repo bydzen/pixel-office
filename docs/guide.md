@@ -4,7 +4,7 @@ The office shows what your Claude Code agents are doing. You can also open, go t
 
 ## Quick start
 
-1. Open http://localhost:4777 in a browser tab. The server already runs from login.
+1. Open http://pixel-office.localhost:4777 in a browser tab. The server already runs from login.
 2. Start Claude Code from a hub:
 
    ```bash
